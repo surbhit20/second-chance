@@ -1,55 +1,34 @@
+// Preview case facts mirror the fictional dogs in backend commit ff6a8fa.
+// No correction is preloaded into an animal profile.
 export const dogs = [
   {
     id: "tofu",
     name: "Tofu",
-    breed: "A little cautious. A lot to give.",
-    age: "3 years",
-    type: "Mixed breed",
-    case: "001",
-    history:
-      "Returned after food guarding around a toddler. Previous placement notes describe tension when a child approached the food bowl.",
-    context:
-      "Reassessment after a return. Understand the household context before considering another placement.",
-    tag: "A story worth remembering",
+    case: "01",
+    story: "Adopted by a family with a toddler and later returned.",
+    observations: "Guarded food around the toddler.",
   },
   {
     id: "dunkin",
     name: "Dunkin",
-    breed: "A fresh start, with familiar signs.",
-    age: "2 years",
-    type: "Mixed breed",
-    case: "002",
-    history:
-      "Mealtime guarding observed in the shelter. A proposed adopter has a toddler at home.",
-    context:
-      "Proposed placement includes a toddler. Compare current observations with Tofu’s earlier return.",
-    tag: "A familiar pattern",
+    case: "02",
+    story: "Waiting for adoption. A family with a toddler is interested.",
+    observations:
+      "Stiffens over the bowl and growls when a child comes near during meals.",
   },
   {
     id: "leo",
     name: "Leo",
-    breed: "Sometimes, behavior is a question.",
-    age: "5 years",
-    type: "Mixed breed",
-    case: "003",
-    history:
-      "Growling during meals was recorded as possible food guarding. A human later entered a veterinary correction identifying dental pain.",
-    context:
-      "Veterinary correction changes the interpretation of meal-related growling. Preserve the limits of that correction.",
-    tag: "A correction that matters",
+    case: "03",
+    story: "Waiting for adoption.",
+    observations: "Growls while eating.",
   },
   {
     id: "sora",
     name: "Sora",
-    breed: "More than a first impression.",
-    age: "3 years",
-    type: "Golden retriever",
-    case: "004",
-    history:
-      "Growling during meals. Similar symptoms to Leo, whose earlier assessment was corrected after a veterinary finding of dental pain.",
-    context:
-      "New assessment after a complete agent restart. Can Leo’s correction inform the questions we ask for Sora?",
-    tag: "A new face. A remembered lesson.",
+    case: "04",
+    story: "Waiting for adoption.",
+    observations: "Growls while eating.",
   },
 ];
 export function assessment(id, memory) {
@@ -75,8 +54,6 @@ export function assessment(id, memory) {
         ]
     : [];
   return {
-    dog_id: id,
-    memory_enabled: memory,
     summary: memory
       ? medical
         ? "Before a label, ask about pain."

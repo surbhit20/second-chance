@@ -32,7 +32,7 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 The primary **Run assessment** action compares both memory conditions. The toggle controls the additional single-condition action. All placement decisions remain with humans. The frontend does not claim to restart or persist an agent; the restart demonstration requires the backend to be restarted independently.
 
-Portrait assets: Unsplash photo IDs `1552053831-71594a27632d`, `1587300003388-59208cc962cb`, `1583337130417-3346a1be7dee`, `1546527868-ccb7ee7dfa6a`. Fonts: Google Fonts DM Sans and Playfair Display, with local system fallbacks.
+Portrait assets: Unsplash photo IDs `1552053831-71594a27632d`, `1587300003388-59208cc962cb`, `1583337130417-3346a1be7dee`, `1546527868-ccb7ee7dfa6a`. Typography: locally served Instrument Sans and IBM Plex Mono, with system fallbacks. Their SIL Open Font License files are included in `public/fonts/`.
 
 ## Validation
 
@@ -41,6 +41,18 @@ npm run build
 npx playwright test
 ```
 
-Browser tests use the existing frontend server on port 3000. Screenshots are written to `artifacts/desktop.png`, `artifacts/mobile.png`, and `artifacts/desktop-assessed.png`.
+Browser tests use the existing frontend server on port 3000. Screenshots include `artifacts/desktop-1440.png` (1440×900), `artifacts/desktop-1920.png` (1920×1080), `artifacts/mobile.png` (390×844 full page), the preview comparison and correction form. `recall-contract-test.png` and `presentation-contract-test.png` are visibly labeled simulations using intercepted API responses, not actual Cognee retrieval.
 
 Entire configurations and Git hooks are preserved. Commits create checkpoints via the existing Entire integration. No pushes or merges are performed as part of frontend development.
+
+## Design and interaction decisions
+
+The casebook uses paper white (`#F4F1E9`), ink (`#202020`), cobalt (`#203DB5`) and vermilion (`#E64A35`). Cobalt identifies the active case and requested memory condition; vermilion marks preview context. A typographic wordmark, local sans-serif type, sharp rules and a contact-sheet animal index replace the marketing hero and repeating cards. Portraits are illustrative, never evidence. Ages, breeds and invented histories have been removed. Preview case facts mirror `dogs.py` at `ff6a8fa`; Sora's initial record contains no Leo correction.
+
+- **Memory in motion:** only live `recalled_cases` can highlight source animals and draw SVG connections to the selected case. Endpoints are measured from rendered case files. Each returned lesson is shown in condition B; its relevance and provenance can be inspected below. Preview fixtures never trigger a live recall connection. On narrow screens the source-to-animal link remains inside each evidence entry. Reduced motion disables the drawing and reveal animations.
+- **Comparison:** the two `/assess` requests remain sequential. Exact string matches within the same response field receive an “In both” annotation; the different-wording filter hides only those exact matches. No semantic similarity, better outcome, diagnosis or causal influence is inferred. A failed second request retains the completed baseline.
+- **Corrections:** the form shows the selected animal's current observation and the entered human correction. Only `saved: true` produces the saved trail entry containing the submitted correction and returned lesson. This entry explicitly separates confirmed storage from unverified future recall. The 120-second timeout, genuine elapsed timer, disabled controls and preserved unsuccessful submissions remain intact.
+- **Provenance:** absent original memory observations and source IDs are explicitly labeled. A current `/dogs` observation is identified as a current case record, not a timestamped source. `/why` remains honestly unavailable.
+- **Presentation:** the Present control (or `P`) enlarges case details, assessments and evidence while hiding secondary controls. Use `1`–`4` to select animals; arrow keys navigate in presentation mode; `Escape` exits. Shortcuts do not intercept form entry. Dialogs trap focus, restore the triggering control, and remain open during an in-flight save.
+
+Browser coverage includes preview and live-contract flows, sequential requests, text comparison filters, source highlighting, evidence expansion, correction confirmation after simulated 61- and 119-second waits, presentation shortcuts, reduced motion, and all three target viewport sizes. API contract tests simulate responses and do not establish that a local persistent-memory engine is running.

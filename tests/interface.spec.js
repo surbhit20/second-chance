@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
 const liveDogs = [
   {
     id: "tofu",
@@ -29,7 +34,10 @@ const backendAssessment = (memory) => ({
   summary: memory ? "Backend memory result" : "Backend baseline",
   risks: ["Backend risk"],
   possible_causes: ["Backend possible cause"],
-  next_steps: ["Backend next step"],
+  next_steps: [
+    "Shared staff review",
+    memory ? "Backend memory next step" : "Backend baseline next step",
+  ],
   recalled_cases: memory
     ? [
         {
@@ -49,10 +57,18 @@ async function fillCorrection(page) {
 test("preview casebook, fixtures, responsive screenshots and unavailable recall", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(350);
+  await expect(page.locator(".dossier")).not.toContainText(
+    /dental|Leo|3 years|Golden retriever/i,
+  );
   await page.screenshot({ path: "artifacts/desktop.png", fullPage: true });
+  await page.screenshot({ path: "artifacts/desktop-1440.png" });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.screenshot({ path: "artifacts/desktop-1920.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page
     .getByRole("button", { name: "Run assessment", exact: true })
     .click();
@@ -61,7 +77,9 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   ).toBeVisible();
   await page.locator(".evidence-content summary").click();
   await expect(
-    page.getByText("SOURCE ID NOT PROVIDED", { exact: false }),
+    page.getByText("No source identifier. Illustrative fixture.", {
+      exact: true,
+    }),
   ).toBeVisible();
   await page.screenshot({
     path: "artifacts/desktop-assessed.png",
@@ -69,20 +87,23 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   });
   for (const name of ["Tofu", "Dunkin", "Leo", "Sora"]) {
     await page
-      .getByRole("button", { name: new RegExp(`CASE / .*${name}`) })
+      .getByRole("button", { name: new RegExp(`Case .*${name}`) })
       .click();
-    await expect(page.locator(".portrait-caption h2")).toContainText(name);
+    await expect(page.locator(".identity h2")).toContainText(name);
   }
   await fillCorrection(page);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "artifacts/correction-preview.png" });
   await page.getByRole("button", { name: "Record preview correction" }).click();
   await expect(page.getByRole("status")).toContainText("not sent or persisted");
   await page
     .getByRole("button", { name: "Why were you built this way?" })
     .click();
-  await expect(page.getByText("CHECKPOINT RECALL UNAVAILABLE")).toBeVisible();
+  await expect(page.getByText("Checkpoint recall unavailable")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
+  await page.goto("about:blank");
+  await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "artifacts/mobile.png", fullPage: true });
@@ -125,10 +146,14 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(
     page.getByRole("button", { name: "Backend connected · 7 memories" }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".memory-connection")).toHaveCount(0);
   await page.getByLabel("Data source").selectOption("live");
   await expect(page.getByText("Live Sora story.")).toBeVisible();
-  await expect(page.getByText("Live Sora observations.")).toBeVisible();
-  await expect(page.getByText("BACKEND CASE", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".observation").getByText("Live Sora observations."),
+  ).toBeVisible();
+  await expect(page.getByText(/Case 04 \/ Backend record/)).toBeVisible();
   await page
     .getByRole("button", { name: "Run assessment", exact: true })
     .click();
@@ -147,15 +172,56 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(
     page.getByText("Backend possible cause", { exact: true }),
   ).toHaveCount(2);
+  await expect(page.locator('[data-case="leo"]')).toHaveClass(
+    /recalled-source/,
+  );
+  await expect(page.locator(".memory-connection path")).toHaveCount(1);
+  await page.getByRole("button", { name: "Different wording" }).click();
+  await expect(
+    page.getByText("Shared staff review", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Backend memory next step", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "All findings" }).click();
+  await expect(
+    page.getByText("Shared staff review", { exact: true }),
+  ).toHaveCount(2);
   await page.locator(".evidence-content summary").click();
   await expect(
-    page.getByText("Backend lesson, copied as returned."),
+    page
+      .locator(".evidence-body")
+      .getByText("Backend lesson, copied as returned."),
   ).toBeVisible();
-  await expect(
-    page.getByText("Why relevant: Both growl while eating."),
-  ).toBeVisible();
+  await expect(page.getByText("Both growl while eating.")).toBeVisible();
   await expect(page.locator(".result-meta").first()).toContainText(
     "Source identifiers are not provided",
+  );
+  // This screenshot is explicitly labeled: API replies in this test are simulated.
+  await page.evaluate(() => {
+    const label = document.createElement("div");
+    label.id = "contract-test-label";
+    label.textContent =
+      "API CONTRACT TEST — SIMULATED BACKEND RESPONSE. NOT LIVE COGNEE RETRIEVAL.";
+    label.style.cssText =
+      "position:relative;background:#202020;color:#fff;padding:10px 20px;font:12px Arial;z-index:1000";
+    document.body.append(label);
+  });
+  await page.waitForTimeout(900);
+  await page.screenshot({
+    path: "artifacts/recall-contract-test.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await page.screenshot({
+    path: "artifacts/presentation-contract-test.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Exit presentation", exact: true })
+    .click();
+  await page.evaluate(() =>
+    document.getElementById("contract-test-label").remove(),
   );
   await expect(page.getByText("undefined", { exact: false })).toHaveCount(0);
   await page.getByRole("button", { name: "Run memory ON only" }).click();
@@ -167,6 +233,15 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(page.getByRole("status")).toContainText(
     "Saved to memory. Lesson: Backend stored lesson.",
   );
+  await expect(page.locator(".saved-entry")).toContainText(
+    "Human-confirmed correction",
+  );
+  await expect(page.locator(".saved-entry")).toContainText(
+    "Live Sora observations.",
+  );
+  await expect(page.locator(".saved-entry")).toContainText(
+    "Backend stored lesson.",
+  );
   expect(calls.find((c) => c.path === "/corrections").body).toEqual({
     dog_id: "sora",
     correction: "Human-confirmed correction",
@@ -174,7 +249,7 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await page
     .getByRole("button", { name: "Why were you built this way?" })
     .click();
-  await expect(page.getByText("CHECKPOINT RECALL UNAVAILABLE")).toBeVisible();
+  await expect(page.getByText("Checkpoint recall unavailable")).toBeVisible();
   expect(calls.some((c) => c.path === "/why")).toBe(false);
   await page.keyboard.press("Escape");
   failMemory = true;
@@ -263,5 +338,86 @@ test("failed live profile loading disables assessments without fixture fallback"
   await expect(
     page.getByRole("button", { name: "Run memory ON only" }),
   ).toBeDisabled();
-  await expect(page.getByText("LIVE CASE UNAVAILABLE")).toBeVisible();
+  await expect(page.getByText(/Live case unavailable/)).toBeVisible();
+});
+
+test("presentation, keyboard navigation, memory switch and reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".identity h2")).toContainText("Sora");
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await expect(page.locator(".app-shell")).toHaveClass(/presenting/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".identity h2")).toContainText("Leo");
+  await page.keyboard.press("1");
+  await expect(page.locator(".identity h2")).toContainText("Tofu");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".app-shell")).not.toHaveClass(/presenting/);
+  await page.keyboard.press("4");
+  await expect(page.locator(".identity h2")).toContainText("Sora");
+  await page.getByRole("switch", { name: "Persistent memory" }).click();
+  await expect(page.getByRole("switch")).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await expect(page.locator(".future").first()).toContainText(
+    "Illustrative fixture",
+  );
+  await expect(page.locator(".future").last()).not.toContainText(
+    "Illustrative fixture",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Case 03: Leo" }).click();
+  expect(
+    await page
+      .locator(".dossier")
+      .evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("none");
+  await fillCorrection(page);
+  await expect(page.getByRole("dialog")).toContainText("Growls while eating.");
+  await page.getByRole("textbox").fill("P is text, not a shortcut");
+  await expect(page.locator(".app-shell")).not.toHaveClass(/presenting/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("responsive geometry, first screen and mobile controls", async ({
+  page,
+}) => {
+  for (const size of [
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(350);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (size.width > 700) {
+      const bounds = await page.locator(".workspace-footer").boundingBox();
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(size.height);
+    }
+    await page.getByRole("button", { name: "Case 01: Tofu" }).click();
+    await expect(page.locator(".observation")).toContainText(
+      "Guarded food around the toddler.",
+    );
+    await page
+      .getByRole("button", { name: "Run assessment", exact: true })
+      .click();
+    await expect(page.locator(".assessment-summary")).toHaveCount(2);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.locator(".evidence-entry summary").click();
+    await expect(page.locator(".evidence-body")).toBeVisible();
+  }
 });
