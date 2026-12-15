@@ -1,0 +1,31 @@
+Implement our final frontend feature: location-aware memory.
+
+Fetch the latest origin/feature/memory-engine and inspect its API.
+
+1. Add a beautifully styled, editable Current Location field to the selected animal's case. Placeholder: Kennel 4.
+
+2. Include the same location in both memory comparison requests:
+
+{"dog_id":"sora","use_memory":false,"location":"Kennel 4"}
+
+{"dog_id":"sora","use_memory":true,"location":"Kennel 4"}
+
+3. Include location in single assessments too.
+
+4. Make actual recalled environmental hazards and their source evidence visually prominent.
+
+5. Ensure location is visible in presentation mode.
+
+6. Allow arbitrary locations, not just Kennel 4.
+
+7. Test that both comparison requests send identical location information.
+
+8. Preserve the existing source IDs, correction receipts, /why integration and visual design.
+
+Never hardcode environmental hazards or fabricate memory results.
+
+Run frontend tests and production build. Commit, verify Entire checkpoint, review transcripts and push feature/frontend.
+
+Do not modify the backend or merge into main.
+
+No additional features or redesigns.
