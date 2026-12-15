@@ -1,0 +1,90 @@
+\hooks
+
+---
+
+Run entire status and git branch --show-current. Confirm that Entire is tracking this Codex session, that no Entire hooks require approval, and that we are on feature/frontend. Do not modify any files yet.
+
+---
+
+Before building, inspect the repository and preserve all Entire configurations.
+
+Prioritize the working single-screen UI within our hackathon deadline.
+
+Make the visual design distinctive, emotionally engaging and presentation-ready.
+
+Run the frontend locally on port 3000 and provide the preview URL.
+
+Verify that an actual Entire checkpoint is created after committing the first meaningful implementation.
+
+Do not push until checkpoint transcripts have been reviewed for secrets.
+
+---
+
+Use a new Entire Trail only if necessary. Otherwise, continue on feature/frontend without creating a Trail.
+
+SECOND CHANCE is a persistent memory agent for animal shelters.
+
+My teammate Surbhith is building the backend. You are building the frontend.
+
+The main demo action is comparing an animal's assessment with and without persistent AI memory.
+
+Four fictional dogs:
+
+- Tofu: Returned after food guarding around a toddler.
+- Dunkin: Similar mealtime behavior, proposed home with a toddler.
+- Leo: Growling during meals. A human later enters a veterinary correction about dental pain.
+- Sora: Similar symptoms. The agent retrieves Leo's correction after a complete restart.
+
+Build a premium, visually distinctive single-screen interface featuring:
+
+1. Four beautiful selectable dog profiles.
+2. Animal history and placement context.
+3. Run assessment button.
+4. Memory ON/OFF toggle.
+5. Human correction form.
+6. Retrieved evidence with source identifiers.
+7. Backend connection status.
+8. Side-by-side assessment titled "One animal. Two possible futures."
+9. "Why were you built this way?" button for Entire checkpoint recall.
+
+Design direction: exceptional editorial typography, large expressive dog portraits, warm neutral colors, forest green, kennel-inspired case cards and subtle animations. Avoid generic AI dashboards.
+
+API endpoints:
+GET /health
+GET /dogs
+POST /assess
+POST /corrections
+POST /compare
+GET /why
+
+POST /assess accepts:
+{"dog_id":"sora","memory_enabled":true}
+
+POST /compare accepts:
+{"dog_id":"sora"}
+
+Assessment fields:
+dog_id, memory_enabled, summary, risk_flags, recommended_questions, recommended_actions, evidence, requires_human_review, recall_status, duration_ms.
+
+Evidence fields:
+source_id, dog_id, title, excerpt.
+
+Correction request fields:
+dog_id, correction_text, evidence_source, applies_when, does_not_apply_when.
+
+Comparison response:
+dog_id, without_memory, with_memory.
+
+Use the React/Vite setup you already created. Do not restart the setup.
+
+Keep frontend code separate from the backend. Backend URL is http://127.0.0.1:8000.
+
+Use explicitly labeled preview fixtures until Surbhith's API is ready. Never fabricate live memory responses. Never silently fall back to preview data.
+
+Run on port 3000. Test the interface and capture desktop and mobile screenshots.
+
+Preserve Entire configurations, commit meaningful implementation changes and verify a real checkpoint. Review transcripts before pushing.
+
+Do not merge into main.
+
+Make reasonable design decisions independently. No further planning questions. Start building immediately.
