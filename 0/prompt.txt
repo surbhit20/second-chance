@@ -1,0 +1,47 @@
+We're building Second Chance for a hackathon: an AI agent that helps animal shelters remember why adoptions failed and apply those lessons to other dogs. Humans always make the final adoption decision. I own the backend, and my teammate owns the frontend.
+Stack: Python 3.12, uv, FastAPI, Cognee for persistent memory, OpenAI. Work on `feature/memory-engine`.
+Demo flow:
+
+1. Load past cases. Tofu was returned after guarding food around a toddler.
+2. Assess Dunkin, who behaves similarly: recall Tofu and flag the risk.
+3. Assess Leo, who growls while eating. A human corrects the agent: the cause was a cracked tooth.
+4. Restart the app.
+5. Assess Sora with and without memory. With memory, use Leo's lesson and suggest a vet check, but keep the food-guarding risk open. Use the same model, prompt and dog details for both.
+
+API:
+
+* `GET /dogs`: list of `id`, `name`, `story`, `observations`
+* `POST /assess` with `dog_id`, `use_memory`: returns `summary`, `risks[]`, `possible_causes[]`, `next_steps[]`, `recalled_cases[]` (`dog`, `lesson`, `why_relevant`)
+* `POST /corrections` with `dog_id`, `correction`: returns `saved`, `lesson`
+* `GET /health`: returns `status`, `memory_count`
+
+Start with setup only: create a Python 3.12 venv with uv, install cognee, fastapi, uvicorn, python-dotenv, openai, pytest and httpx, and write requirements.txt. Create a gitignored `.env` with `LLM_PROVIDER=openai`, `LLM_API_KEY=REDACTED, and `DATA_ROOT_DIRECTORY` and `SYSTEM_ROOT_DIRECTORY` as absolute paths under `.cognee/`. Never read or print `.env` after I add my key. Check that the imports work, then stop so I can add the key.
+Next, build the smallest thing that works: store Tofu's case in Cognee, restart the process, and recall it. Allow CORS for the frontend. We freeze features at 2:30 PM, so keep it simple.
+
+---
+
+what keys do we need
+
+---
+
+create the env
+
+---
+
+<bash-input>open -e /Users/surbhit/Workspace/entire-projects/second-chance/.env</bash-input><bash-stdout>[No output was captured. The command ran in the terminal pane (tab 0); if it should have printed something, use read_terminal with tab_id "0" to check.]</bash-stdout><bash-stderr></bash-stderr>
+
+---
+
+done
+
+---
+
+<pasted_content id="e8c8">
+First get Tofu's persistence test working.
+
+CHUNKS search is fine for the initial test, but let's also demonstrate Cognee's graph-based recall across different dogs and human corrections, since that's a major judging criterion.
+
+Once Tofu survives the restart, please commit the working implementation, verify the Entire checkpoint and send me the output.
+
+Then proceed with the other three dogs and our agreed API contract.
+</pasted_content id="e8c8">
