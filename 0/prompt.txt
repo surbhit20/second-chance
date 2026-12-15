@@ -1,0 +1,53 @@
+Yes, push
+
+---
+
+Push both
+
+---
+
+<pasted_content id="e8c8">
+Great. Next steps, in this order:
+
+1. SPEED: time remember() on the running server with self_improvement=True and with self_improvement=False. Use False for live corrections if recall still works. Report both times.
+
+2. HARDER TEST: in a separate test storage folder, load all four dogs' records and notes, then store this correction for Leo: "The vet found a cracked tooth. It was treated, and he now eats calmly with people nearby. Applies when there are signs of mouth pain or no recent dental exam. Does not apply when a vet has ruled out pain, as with Tofu." Quit. In a new process, assess Sora. Pass only if Leo's correction is in the evidence with its source ID. Show the full ranked results, even if it fails.
+
+3. CLEAN DEMO MEMORY: the demo storage must contain the four dogs but NOT Leo's correction. With the server stopped, save a copy as .cognee-baseline and add it to .gitignore. Write a reset script that restores it, so we can rehearse more than once.
+
+4. CORS: allow only http://localhost:3000 and http://127.0.0.1:3000.
+
+5. Build the API using the latest contract, commit, and push feature/memory-engine.
+</pasted_content id="e8c8">
+
+<pasted_content id="e8c8">
+Fetch the latest changes from origin/feature/memory-engine without merging or modifying that branch.
+
+Inspect the actual backend implementation and compare its API against our frontend contract.
+
+Report every mismatch in endpoint names, request fields, response fields, CORS configuration and startup instructions.
+
+If the backend implementation is not yet available remotely, report that honestly and continue building the frontend independently.
+
+Preserve all existing Entire configurations. Do not merge into main.
+</pasted_content id="e8c8">
+
+<pasted_content id="e8c8">
+Can you focus on these remaining things?
+
+1. Verify the actual Cognee restart test.
+2. Ingest both adoption records and foster/vet notes into Cognee. This is mandatory.
+3. Preserve the detailed original dog observations, especially Leo's chewing difficulties, Sora's kibble discomfort and Dunkin's normal dental exam.
+4. Include traceable source IDs in recalled evidence.
+5. Implement GET /why using a real Entire checkpoint stored in Cognee.
+6. Push the reviewed Entire checkpoints.
+7. Restrict CORS to our frontend origin.
+
+I'll handle the side-by-side comparison by calling /assess twice, so you don't need to build /compare.
+
+Send me your actual test results when ready. 🐾
+</pasted_content id="e8c8">
+
+---
+
+Something went wrong while you were working. Please continue from where you left off.

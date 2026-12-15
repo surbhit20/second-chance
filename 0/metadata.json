@@ -1,0 +1,61 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XPWTJ7JY7R1BZWRCWNMGM4",
+  "session_id": "a61e9cb0-f1ea-4ef1-a90e-28d8b0373d77",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T20:39:24.702891Z",
+  "branch": "feature/memory-engine",
+  "checkpoints_count": 4,
+  "save_step_count": 1,
+  "files_touched": [
+    ".gitignore",
+    "README.md",
+    "agent.py",
+    "demo.sh",
+    "dogs.py",
+    "hard_test.py",
+    "hard_test.sh",
+    "main.py",
+    "memory.py",
+    "reset.sh",
+    "test_api.py",
+    "why.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "659d0d576327",
+  "checkpoint_transcript_start": 350,
+  "transcript_lines_at_start": 350,
+  "compact_transcript_start": 46,
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 47515,
+    "cache_read_tokens": 3807834,
+    "output_tokens": 28619,
+    "api_call_count": 21
+  },
+  "session_token_usage": {
+    "input_tokens": 84,
+    "cache_creation_tokens": 170287,
+    "cache_read_tokens": 6225678,
+    "output_tokens": 50871,
+    "api_call_count": 42
+  },
+  "redaction": {
+    "replacements": 31,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 9,
+      "credentialed_uri": 0,
+      "entropy": 12,
+      "key_context": 10,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 9
+  }
+}
