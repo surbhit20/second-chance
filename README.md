@@ -25,7 +25,7 @@ Only `http://localhost:3000` and `http://127.0.0.1:3000` may call the API from a
 |---|---|---|
 | `GET /health` | | `status`, `memory_count` (number of stored sources) |
 | `GET /dogs` | | list of `id`, `name`, `story`, `observations` |
-| `POST /assess` | `dog_id`, `use_memory` | `summary`, `risks[]`, `possible_causes[]`, `next_steps[]`, `recalled_cases[]` (`dog`, `lesson`, `why_relevant`, `source_id`) |
+| `POST /assess` | `dog_id`, `use_memory`, optional `location` | `summary`, `risks[]`, `possible_causes[]`, `next_steps[]`, `recalled_cases[]` (`dog`, `lesson`, `why_relevant`, `source_id`) |
 | `POST /corrections` | `dog_id`, `correction` | `saved`, `lesson`, `source_id` |
 | `GET /why` | optional `?question=` | `question`, `answer`, `source_id`, `checkpoint_id`, `commit`, `evidence` |
 
@@ -40,4 +40,6 @@ Stop the API first: the graph database allows one process at a time.
 - `./reset.sh` restores the clean demo memory, without Leo's correction.
 - `./demo.sh` runs the full demo, including a restart, then resets.
 - `./hard_test.sh` checks, in separate storage, that Leo's correction reaches Sora but does not mislead Dunkin.
+- `./kennel_test.sh` checks, in separate storage, that a shelter-specific incident (a damaged
+  bar in Kennel 4) is recalled after a restart for the next dog housed there.
 - `.venv/bin/python -m pytest -q test_api.py` runs fast contract tests with no API calls.

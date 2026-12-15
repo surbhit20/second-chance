@@ -30,6 +30,8 @@ class Dog(BaseModel):
 class AssessRequest(BaseModel):
     dog_id: str
     use_memory: bool
+    # Optional: where the dog is housed now, such as "Kennel 4".
+    location: str | None = Field(default=None, max_length=100)
 
 
 class CorrectionRequest(BaseModel):
@@ -71,9 +73,13 @@ async def list_dogs():
 @app.post("/assess", response_model=agent.Assessment)
 async def assess(request: AssessRequest):
     dog = find_dog(request.dog_id)
+    query = dog["observations"]
+    if request.location:
+        dog = {**dog, "location": request.location}
+        query += f" Current location: {request.location}."
     evidence, links = [], []
     if request.use_memory:
-        evidence, links = await memory.recall(dog["observations"], dog["name"])
+        evidence, links = await memory.recall(query, dog["name"])
     return await agent.assess(dog, evidence, links)
 
 

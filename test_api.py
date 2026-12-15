@@ -72,6 +72,19 @@ def test_only_memory_differs_between_the_two_sora_runs(api):
     assert [c["source_id"] for c in with_memory["recalled_cases"]] == ["COR-001"]
 
 
+def test_location_is_optional_and_given_to_both_runs(api):
+    client, calls = api
+    for use_memory in (False, True):
+        body = {"dog_id": "sora", "use_memory": use_memory, "location": "Kennel 4"}
+        assert client.post("/assess", json=body).status_code == 200
+    client.post("/assess", json={"dog_id": "sora", "use_memory": False})
+
+    with_location = [text.split("Shelter memory")[0] for _, text in calls["asked"]]
+    assert with_location[0] == with_location[1]
+    assert "Current location: Kennel 4" in with_location[0]
+    assert "location" not in with_location[2]
+
+
 def test_correction_is_saved_with_its_lesson(api):
     client, calls = api
     body = {"dog_id": "leo", "correction": "It was a cracked tooth."}

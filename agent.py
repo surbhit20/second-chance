@@ -22,7 +22,9 @@ You get one dog's details and a shelter memory section, which may be empty.
 When shelter memory has relevant cases, let their lessons shape the causes and next steps.
 A cause confirmed in one dog is only a possibility in another. If an exam has already
 checked that cause for this dog, say so and weigh the exam before suggesting the cause. Keep every behavioural risk
-open until staff have ruled it out for this dog.
+open until staff have ruled it out for this dog. If a recalled case involved a hazard in a
+place or piece of equipment this dog now uses, and no record says it was fixed, tell staff to
+inspect it and find out whether it was fixed.
 Keep each list to at most four short items."""
 
 LESSON_PROMPT = """A shelter worker corrected an assessment of a dog.
@@ -59,7 +61,10 @@ class Answer(BaseModel):
 
 
 def describe(dog: dict) -> str:
-    return f"Name: {dog['name']}\nStory: {dog['story']}\nObservations: {dog['observations']}"
+    text = f"Name: {dog['name']}\nStory: {dog['story']}\nObservations: {dog['observations']}"
+    if dog.get("location"):
+        text += f"\nCurrent location: {dog['location']}"
+    return text
 
 
 async def _ask(instructions: str, text: str, output: type[BaseModel]):
