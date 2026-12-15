@@ -21,6 +21,7 @@ React frontend (`src/`).
 4. `.venv/bin/uvicorn main:app --port 8000`
 5. In a second terminal: `npm install`, then `npm run dev`
 6. Open http://localhost:3000 and switch **Working with** to **Live API**.
+   The dog the backend calls Sora is shown as Sophie.
 
 Only `http://localhost:3000` and `http://127.0.0.1:3000` may call the API from a browser.
 
@@ -109,7 +110,7 @@ All four conditions kept the advice to keep the visiting child away during meals
 
 ## Frontend
 
-A React/Vite casebook for comparing shelter animal assessments with and without persistent memory. The four cases are fictional; dog photographs are illustrative Unsplash assets, downloaded locally so the portraits work without an image service.
+A React/Vite casebook for comparing shelter animal assessments with and without persistent memory. The four cases are fictional; portraits are locally served illustrations cropped from the supplied `second-chance-dogs.png` artwork. All case histories and illustrations are fictional and do not describe the actual pets.
 
 `npm run dev` serves strict port 3000. `npm run build` creates the production bundle.
 
@@ -129,7 +130,7 @@ The interface starts in **Preview fixtures** mode. These are static, explicitly 
 
 The primary **Run assessment** action compares both memory conditions. The toggle controls the additional single-condition action. All placement decisions remain with humans. The frontend does not claim to restart or persist an agent; the restart demonstration requires the backend to be restarted independently.
 
-Portrait assets: Unsplash photo IDs `1552053831-71594a27632d`, `1587300003388-59208cc962cb`, `1583337130417-3346a1be7dee`, `1546527868-ccb7ee7dfa6a`. Typography: locally served Instrument Sans and IBM Plex Mono, with system fallbacks. Their SIL Open Font License files are included in `public/fonts/`.
+Portrait assets: optimized WebP quadrants from the supplied artwork: top left → `leo.webp`, top right → `dunkin.webp`, bottom left → `tofu.webp`, bottom right → `sophie.webp`. The internal `sora` ID resolves to `sophie.webp`. Each crop excludes the thin central separator and preserves the supplied illustration. The casebook, memory trail and presentation mode share the local asset lookup; identity labels show names only. Hover scaling respects reduced motion. Typography: locally served Instrument Sans and IBM Plex Mono, with system fallbacks. Their SIL Open Font License files are included in `public/fonts/`.
 
 ### Validation
 
@@ -165,3 +166,7 @@ Both sequential comparison requests share the same snapshotted location, and sin
 The backend has no typed environmental-hazard flag. Live recalled sources that explicitly mention the entered location in their lesson or relevance receive a prominent location-context treatment, showing the exact returned lesson, relevance and source ID. This is a case-insensitive, whitespace-normalized text match with letter/number boundaries, not a hazard classifier or a claim about current conditions. No environmental incident, repair status or memory response is supplied by the frontend. Other returned sources remain available without being labeled location-specific.
 
 Tests verify identical locations in both comparison bodies, arbitrary free-text locations, single memory-on/off requests, blank values, presentation visibility, per-animal drafts, result invalidation, and source-linked location emphasis only after matching API evidence is returned. Existing correction, provenance and `/why` coverage remains in place.
+
+### Display name
+
+Sophie is the frontend display name for backend dog ID `sora`. Presentation labels and assessment prose apply that alias without mutating API data or request identifiers. Source identifiers, quoted historical lessons and relevance, correction evidence and raw checkpoint evidence remain verbatim, including any historical use of Sora. The interface labels histories as fictional and portraits as illustrative; name-use permission is marked unconfirmed until permission is actually obtained.

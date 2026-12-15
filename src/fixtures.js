@@ -25,7 +25,7 @@ export const dogs = [
   },
   {
     id: "sora",
-    name: "Sora",
+    name: "Sophie",
     case: "04",
     story: "Waiting for adoption.",
     observations: "Growls while eating.",

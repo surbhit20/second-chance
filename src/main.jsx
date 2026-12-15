@@ -14,6 +14,11 @@ import {
 import { MemoryConnection } from "./MemoryConnection";
 import { dogs, assessment } from "./fixtures";
 import { request, validateAssessment, validateWhy, API_URL } from "./api";
+import {
+  displayAnimalName,
+  displayAssessmentText,
+  animalPortrait,
+} from "./displayNames";
 import "./styles.css";
 
 function App() {
@@ -116,7 +121,7 @@ function App() {
       ? portrait
       : {
           ...portrait,
-          name: liveDog?.name || portrait.name,
+          name: displayAnimalName(liveDog?.name || portrait.name),
           story:
             liveDog?.story ??
             "Live case history unavailable. Load the dog from the backend before assessing.",
@@ -495,30 +500,19 @@ function App() {
                     data-case={d.id}
                     className={`dog-card ${selected === d.id ? "selected" : ""} ${linked ? "recalled-source" : ""}`}
                     disabled={busy}
-                    aria-label={`Case ${d.case}: ${record?.name || d.name}`}
+                    aria-label={`Case ${d.case}: ${displayAnimalName(record?.name || d.name)}`}
                     aria-pressed={selected === d.id}
                     onClick={() => setSelected(d.id)}
                   >
                     <span className="dog-index">{d.case}</span>
                     <img
-                      src={`/dogs/${d.id}.jpg`}
-                      alt={`${d.name}, illustrative portrait`}
+                      src={animalPortrait(d.id)}
+                      alt={`${displayAnimalName(d.name)}, illustrative portrait`}
                     />
                     <span className="dog-card-info">
-                      <strong>{record?.name || d.name}</strong>
-                      <span>
-                        {!record
-                          ? "Not loaded"
-                          : record.story.toLowerCase().includes("returned")
-                            ? "Placement returned"
-                            : record.story.toLowerCase().includes("toddler")
-                              ? "Placement enquiry"
-                              : record.story
-                                    .toLowerCase()
-                                    .includes("waiting for adoption")
-                                ? "Awaiting adoption"
-                                : "Case available"}
-                      </span>
+                      <strong>
+                        {displayAnimalName(record?.name || d.name)}
+                      </strong>
                       {linked && (
                         <small>
                           Recalled for {dog.name} ↗
@@ -572,7 +566,7 @@ function App() {
             >
               <div className="portrait">
                 <img
-                  src={`/dogs/${dog.id}.jpg`}
+                  src={animalPortrait(dog.id)}
                   alt={`${dog.name}'s illustrative portrait`}
                 />
                 <span>Illustrative portrait</span>
@@ -607,13 +601,13 @@ function App() {
                 <span className="field-label">
                   <span>01</span> Observation
                 </span>
-                <p>{dog.observations}</p>
+                <p>{displayAnimalName(dog.observations)}</p>
               </div>
               <div className="placement">
                 <span className="field-label">
                   <span>02</span> Placement history
                 </span>
-                <p>{dog.story}</p>
+                <p>{displayAnimalName(dog.story)}</p>
                 <label className="current-location">
                   <span className="field-label">Current Location</span>
                   <input
@@ -776,7 +770,12 @@ function App() {
                               : "Live API result"}
                           </span>
                           <h4 className="assessment-summary">
-                            {result.summary}
+                            {displayAssessmentText(
+                              result.summary,
+                              result.recalled_cases.map(
+                                (item) => item.source_id,
+                              ),
+                            )}
                           </h4>
                           {on && result.recalled_cases.length > 0 && (
                             <div className="recall-influences">
@@ -798,7 +797,7 @@ function App() {
                                     {mode === "preview"
                                       ? "Illustrative experience"
                                       : "Experience returned"}{" "}
-                                    / {item.dog}
+                                    / {displayAnimalName(item.dog)}
                                     {item.source_id
                                       ? ` · ${item.source_id}`
                                       : ""}
@@ -844,7 +843,14 @@ function App() {
                                             : "unique-finding"
                                         }
                                       >
-                                        <span>{text}</span>
+                                        <span>
+                                          {displayAssessmentText(
+                                            text,
+                                            result.recalled_cases.map(
+                                              (item) => item.source_id,
+                                            ),
+                                          )}
+                                        </span>
                                         {bothResults && (
                                           <small>
                                             {isShared(field, text) ? (
@@ -951,9 +957,9 @@ function App() {
                         <summary>
                           <div className="knowledge-link">
                             {source && (
-                              <img src={`/dogs/${source.id}.jpg`} alt="" />
+                              <img src={animalPortrait(source.id)} alt="" />
                             )}
-                            <span>{item.dog}</span>
+                            <span>{displayAnimalName(item.dog)}</span>
                             <span className="transfer-line">
                               <i />
                             </span>
@@ -1041,7 +1047,8 @@ function App() {
                 <details className="saved-entry" open>
                   <summary>
                     <Check size={16} />
-                    {savedEntry.name} / Correction saved to memory
+                    {displayAnimalName(savedEntry.name)} / Correction saved to
+                    memory
                     {savedEntry.source_id ? ` · ${savedEntry.source_id}` : ""}
                     <ChevronDown size={14} />
                   </summary>
@@ -1073,7 +1080,14 @@ function App() {
               )}
             </section>
             <footer className="workspace-footer">
-              <span>AI informs. Shelter professionals decide.</span>
+              <span>
+                AI informs. Shelter professionals decide.
+                <small className="case-disclosure">
+                  All case histories and illustrations are fictional and do not
+                  describe the actual pets. Name-use permission has not been
+                  confirmed.
+                </small>
+              </span>
               <button onClick={recall}>
                 Why were you built this way?
                 <ArrowUpRight size={13} />
@@ -1134,7 +1148,7 @@ function App() {
                     >
                       {(mode === "live" ? liveDogs : dogs).map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name}
+                          {displayAnimalName(d.name)}
                         </option>
                       ))}
                     </select>
@@ -1224,8 +1238,20 @@ function App() {
                     <span className="field-label">
                       Question returned by backend
                     </span>
-                    <h3>{why.data.question}</h3>
-                    <p className="checkpoint-answer">{why.data.answer}</p>
+                    <h3>
+                      {displayAssessmentText(why.data.question, [
+                        why.data.source_id,
+                        why.data.checkpoint_id,
+                        why.data.commit,
+                      ])}
+                    </h3>
+                    <p className="checkpoint-answer">
+                      {displayAssessmentText(why.data.answer, [
+                        why.data.source_id,
+                        why.data.checkpoint_id,
+                        why.data.commit,
+                      ])}
+                    </p>
                     <dl>
                       <div>
                         <dt>Source identifier</dt>
