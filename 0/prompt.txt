@@ -1,0 +1,218 @@
+REDESIGN SECOND CHANCE.
+
+The current website looks too obviously AI-generated. It is visually polished but generic, predictable and lacks a distinctive identity.
+
+I want the quality and intentionality of a website designed by an independent, award-winning design studio.
+
+CREATIVE DIRECTION:
+
+Combine Swiss graphic design, contemporary museum exhibition design, archival casebooks and modern animal welfare software.
+
+The website should feel authored by a human designer.
+
+Do not simply recolor the existing template.
+
+REMOVE:
+- Generic sage green aesthetic.
+- Oversized italic serif marketing headlines.
+- Excessive uppercase microcopy and letter spacing.
+- Decorative leaf icons.
+- Generic heart icons.
+- Unnecessary marketing sections.
+- Excessive whitespace.
+- Generic stock photography arrangements.
+- Repeated boxed cards and rounded containers.
+- Invented animal ages, breeds and histories.
+
+NEW VISUAL SYSTEM:
+
+- Warm paper white: #F4F1E9
+- Ink black: #202020
+- Deep cobalt: #203DB5
+- Vermilion accent: #E64A35
+- Strong typographic hierarchy.
+- Distinctive sans-serif typography.
+- Precise grid alignment.
+- Asymmetric editorial composition.
+- Thin rules and sharp corners.
+- Small, purposeful animations.
+- Accessible text sizes and contrast.
+
+Think of a contemporary animal shelter casebook, not a pet adoption marketplace or an AI startup landing page.
+
+APPLICATION EXPERIENCE:
+
+The actual working casebook should occupy the first screen.
+
+Display Tofu, Dunkin, Leo and Sora as selectable animal case files, with distinctive portraits and meaningful status information.
+
+Make the selected animal's real observations, placement history and supporting evidence immediately readable.
+
+The signature feature is a live memory experiment:
+
+ONE ANIMAL. TWO POSSIBLE FUTURES.
+
+Two genuine assessments of the same animal appear side by side.
+
+When real historical memory is retrieved, visually connect the relevant previous animal and its lesson to the current assessment.
+
+Use subtle motion to communicate the transfer of knowledge, not decorative animation.
+
+Make the correction interaction feel like a shelter professional recording a meaningful update to an animal's case file.
+
+The visual narrative should communicate:
+Observation -> Experience -> Correction -> Recall -> Better-informed decision.
+
+TECHNICAL CONSTRAINTS:
+
+Preserve the existing backend API integration and all working functionality.
+
+Do not modify Surbhith's backend branch.
+
+Do not introduce additional frameworks or unnecessary dependencies.
+
+Do not fabricate evidence, source IDs, memory retrieval or medical conclusions.
+
+Do not reveal Leo's correction in Sora's initial profile.
+
+Keep preview data clearly labeled.
+
+Preserve Entire tracking and checkpoint history.
+
+DELIVERABLES:
+
+Redesign the interface.
+Run it on port 3000.
+Inspect the rendered website using browser screenshots.
+Test at 1440x900, 1920x1080 and mobile dimensions.
+Evaluate typography, visual balance, accessibility and interaction quality.
+Fix visible design problems before presenting the result.
+
+Do not merely describe the redesign. Implement it.
+
+---
+
+INTERACTION AND DESIGN QUALITY UPGRADE
+
+I do not want another generic AI-generated dashboard. I want an exceptional, interactive digital experience with the craftsmanship of an independent design studio.
+
+The application must feel alive, responsive and deliberately designed.
+
+1. INTERACTIVE ANIMAL CASEBOOK
+
+Each dog has a distinctive visual identity and case file.
+
+Clicking a dog should smoothly transform the central workspace into that animal's story, observations, placement context and available evidence.
+
+Use purposeful transitions rather than simply replacing text.
+
+2. SIGNATURE INTERACTION: MEMORY IN MOTION
+
+This is the most important visual feature.
+
+When Cognee genuinely retrieves a historical case, animate a connection between the previous animal and the current animal.
+
+For example, after Sora's assessment retrieves Leo's correction:
+
+- Highlight Leo's case file.
+- Draw a connection between Leo and Sora.
+- Reveal the retrieved lesson along that connection.
+- Show why the previous experience is relevant.
+- Allow the user to inspect the underlying evidence.
+
+The animation must be driven by real API results, never fabricated.
+
+3. INTERACTIVE MEMORY COMPARISON
+
+Present the two assessments as an interactive experiment rather than two static text boxes.
+
+Make it easy to identify:
+- What both assessments agree on.
+- Which recommendations differ.
+- Which previous experiences influenced the memory-enabled assessment.
+
+Do not manufacture differences or claim improved outcomes without evidence.
+
+4. HUMAN CORRECTION EXPERIENCE
+
+Make recording a correction feel like updating an official animal case file.
+
+Show the original observation, the human's correction and the lesson returned by the backend.
+
+Once the API confirms successful storage, animate the new lesson entering the memory trail.
+
+Never show successful storage before the backend confirms it.
+
+5. INTERACTIVE EVIDENCE
+
+Every retrieved case should be expandable.
+
+Users should be able to inspect the original observation, remembered lesson, relevance and source identifier when available.
+
+Missing provenance must be labeled honestly.
+
+6. PRESENTATION MODE
+
+Add a lightweight presentation mode that hides unnecessary interface elements and enlarges the active case, comparison results and evidence.
+
+Support keyboard shortcuts for navigating the four dogs and exiting presentation mode.
+
+7. MICROINTERACTIONS
+
+Use intentional hover states, responsive buttons, smooth panel transitions, subtle image movement and clear loading indicators.
+
+Respect reduced-motion accessibility preferences.
+
+No excessive bouncing, particles, gradients, floating decorative elements or unnecessary animations.
+
+8. DESIGN QUALITY
+
+Use a disciplined editorial grid, exceptional typography, distinctive colors, real visual hierarchy and carefully considered spacing.
+
+Avoid generic AI aesthetics, excessive rounded cards, meaningless badges, repetitive icons and oversized marketing headlines.
+
+Make every visual element serve a purpose.
+
+9. FUNCTIONAL QUALITY
+
+Every visible button must work.
+
+Preserve the existing backend integration.
+
+Test animal selection, assessments, memory toggle, corrections, comparison, evidence expansion, presentation mode and mobile responsiveness.
+
+Never silently substitute mock data for live responses.
+
+10. FINAL REVIEW
+
+Render the actual website and inspect screenshots at:
+- 1920x1080
+- 1440x900
+- 390x844
+
+Check for clipping, overcrowding, inconsistent typography, weak contrast and broken interactions.
+
+Fix problems rather than merely describing them.
+
+Prioritize the memory animation, comparison and correction experience. Presentation mode and additional polish are optional if time is limited.
+
+Do not redesign the backend or compromise working functionality.
+
+Preserve Entire tracking and record the actual design decisions in meaningful checkpoints.
+
+Implement, test and show me the result.
+
+---
+
+The six frontend tests have passed. Stop further visual refinements.
+
+Finalize the current implementation now.
+
+1. Run the production build.
+2. Confirm the frontend works on port 3000.
+3. Commit the completed frontend.
+4. Verify the Entire checkpoint.
+5. Review checkpoint transcripts for secrets before pushing feature/frontend.
+6. Report remaining blockers for live backend integration.
+
+Do not add more features or repeat visual testing unless something fails.
