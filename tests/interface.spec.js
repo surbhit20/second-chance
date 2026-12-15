@@ -182,15 +182,15 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
     .click();
   await expect.poll(() => Boolean(pendingBaseline)).toBe(true);
   expect(calls.filter((c) => c.path === "/assess").map((c) => c.body)).toEqual([
-    { dog_id: "sora", use_memory: false },
+    { dog_id: "sora", use_memory: false, location: null },
   ]);
   await pendingBaseline.fulfill({ json: backendAssessment(false) });
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
   ).toBeVisible();
   expect(calls.filter((c) => c.path === "/assess").map((c) => c.body)).toEqual([
-    { dog_id: "sora", use_memory: false },
-    { dog_id: "sora", use_memory: true },
+    { dog_id: "sora", use_memory: false, location: null },
+    { dog_id: "sora", use_memory: true, location: null },
   ]);
   await expect(
     page.getByText("Backend possible cause", { exact: true }),
@@ -430,7 +430,10 @@ test("presentation, keyboard navigation, memory switch and reduced motion", asyn
   ).toBe("none");
   await fillCorrection(page);
   await expect(page.getByRole("dialog")).toContainText("Growls while eating.");
-  await page.getByRole("textbox").fill("P is text, not a shortcut");
+  await page
+    .getByRole("dialog")
+    .getByRole("textbox")
+    .fill("P is text, not a shortcut");
   await expect(page.locator(".app-shell")).not.toHaveClass(/presenting/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -548,4 +551,196 @@ test("checkpoint recall waits for the API, shows server failures, retries and re
       .getByRole("dialog")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
+});
+
+test("location is snapshotted identically for sequential comparison, single runs and presentation", async ({
+  page,
+}) => {
+  const calls = [];
+  let pendingBaseline;
+  await page.route("http://127.0.0.1:8000/**", async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname,
+      body = req.postDataJSON();
+    if (path === "/assess") {
+      calls.push(body);
+      if (!body.use_memory && !pendingBaseline) {
+        pendingBaseline = route;
+        return;
+      }
+      return route.fulfill({ json: backendAssessment(body.use_memory) });
+    }
+    return route.fulfill({
+      json: path === "/dogs" ? liveDogs : { status: "ok", memory_count: 1 },
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Data source").selectOption("live");
+  const input = page.getByRole("textbox", {
+    name: "Current Location",
+    exact: true,
+  });
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAttribute("placeholder", "Kennel 4");
+  await expect(input).toHaveAttribute("maxlength", "100");
+  await input.fill("Kennel 4");
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect.poll(() => Boolean(pendingBaseline)).toBe(true);
+  await expect(input).toBeDisabled();
+  expect(calls).toEqual([
+    { dog_id: "sora", use_memory: false, location: "Kennel 4" },
+  ]);
+  await pendingBaseline.fulfill({ json: backendAssessment(false) });
+  await expect(
+    page.getByRole("heading", { name: "Backend memory result" }),
+  ).toBeVisible();
+  expect(calls).toEqual([
+    { dog_id: "sora", use_memory: false, location: "Kennel 4" },
+    { dog_id: "sora", use_memory: true, location: "Kennel 4" },
+  ]);
+  await expect(input).toBeEnabled();
+  await input.fill("Courtyard / East wing — Room 12");
+  await expect(page.locator(".assessment-summary")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Backend memory result" }),
+  ).toBeVisible();
+  expect(calls.slice(-2)).toEqual([
+    {
+      dog_id: "sora",
+      use_memory: false,
+      location: "Courtyard / East wing — Room 12",
+    },
+    {
+      dog_id: "sora",
+      use_memory: true,
+      location: "Courtyard / East wing — Room 12",
+    },
+  ]);
+  await page.getByRole("button", { name: "Run memory ON only" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Backend memory result" }),
+  ).toBeVisible();
+  expect(calls.at(-1)).toEqual({
+    dog_id: "sora",
+    use_memory: true,
+    location: "Courtyard / East wing — Room 12",
+  });
+  await page.getByRole("switch", { name: "Persistent memory" }).click();
+  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Backend baseline" }),
+  ).toBeVisible();
+  expect(calls.at(-1)).toEqual({
+    dog_id: "sora",
+    use_memory: false,
+    location: "Courtyard / East wing — Room 12",
+  });
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await expect(input).toBeVisible();
+  await expect(input).toHaveValue("Courtyard / East wing — Room 12");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Case 03: Leo" }).click();
+  await expect(input).toHaveValue("");
+  await page.getByRole("button", { name: "Case 04: Sora" }).click();
+  await expect(input).toHaveValue("Courtyard / East wing — Room 12");
+  await input.fill("");
+  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Backend baseline" }),
+  ).toBeVisible();
+  expect(calls.at(-1).location).toBeNull();
+});
+
+test("only actual returned sources mentioning the entered location receive prominent context", async ({
+  page,
+}) => {
+  const place = "Exercise yard / Gate B";
+  const lesson = `A previous incident at ${place} recorded damaged equipment. Repair status was not recorded.`;
+  const relevance = `The assessment location is ${place}. Confirm current conditions with shelter staff.`;
+  const source = "TEST-ENV-RECORDED";
+  let suffix = "";
+  await page.route("http://127.0.0.1:8000/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/assess") {
+      const memory = route.request().postDataJSON().use_memory;
+      return route.fulfill({
+        json: {
+          ...backendAssessment(memory),
+          recalled_cases: memory
+            ? [
+                {
+                  dog: "Leo",
+                  source_id: source,
+                  lesson: lesson.replaceAll(place, place + suffix),
+                  why_relevant: relevance.replaceAll(place, place + suffix),
+                },
+              ]
+            : [],
+        },
+      });
+    }
+    return route.fulfill({
+      json: path === "/dogs" ? liveDogs : { status: "ok", memory_count: 1 },
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Data source").selectOption("live");
+  await page
+    .getByRole("textbox", { name: "Current Location", exact: true })
+    .fill(place);
+  await expect(page.locator(".location-source")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(page.locator(".location-source")).toHaveCount(1);
+  await expect(page.locator(".location-source")).toContainText(lesson);
+  await expect(page.locator(".location-source")).toContainText(relevance);
+  await expect(page.locator(".location-source")).toContainText(source);
+  await expect(
+    page.locator(".future").first().locator(".location-source"),
+  ).toHaveCount(0);
+  await page
+    .locator(".location-source")
+    .getByRole("button", { name: "Why this case?" })
+    .click();
+  await expect(page.locator(".location-evidence")).toHaveAttribute("open", "");
+  await expect(page.locator(".location-evidence .evidence-body")).toContainText(
+    lesson,
+  );
+  await expect(page.locator(".location-evidence .evidence-body")).toContainText(
+    source,
+  );
+  await page
+    .getByRole("textbox", { name: "Current Location", exact: true })
+    .fill("Different building");
+  await expect(page.locator(".location-source")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Backend memory result" }),
+  ).toBeVisible();
+  await expect(page.locator(".location-source")).toHaveCount(0);
+  await expect(page.locator(".evidence-entry")).toHaveCount(1);
+  suffix = "2";
+  await page
+    .getByRole("textbox", { name: "Current Location", exact: true })
+    .fill(place);
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Backend memory result" }),
+  ).toBeVisible();
+  await expect(page.locator(".location-source")).toHaveCount(0);
+  await page.getByLabel("Data source").selectOption("preview");
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(page.locator(".location-source")).toHaveCount(0);
 });

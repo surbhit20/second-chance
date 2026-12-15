@@ -17,7 +17,7 @@ Default API origin: `http://127.0.0.1:8000`. Set `VITE_API_URL` to override. Bac
 
 The interface starts in **Preview fixtures** mode. These are static, explicitly labeled demonstrations, not model output or actual persistent-memory retrieval. Preview corrections are not persisted and do not alter fixture evidence. Switching to **Live API** never silently substitutes fixtures on request failure.
 
-API compatibility is based on the inspected backend commit `987321d` on `origin/feature/memory-engine`. That branch has not been merged or modified. In a separate backend checkout with its dependencies and environment configured, the startup module is `main:app`:
+API compatibility is based on the inspected backend commit `ec96d19` on `origin/feature/memory-engine`. That branch has not been merged or modified. In a separate backend checkout with its dependencies and environment configured, the startup module is `main:app`:
 
 ```sh
 uvicorn main:app --host 127.0.0.1 --port 8000
@@ -25,7 +25,7 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 - `GET /health`: reads `status` and the actual `memory_count`; probes on load, every 30 seconds, and on status click. Unavailable counts are not fabricated.
 - `GET /dogs`: array of `{ id, name, story, observations }`. Live mode displays backend stories and observations, with illustrative local portraits. Failed loading disables live assessments.
-- `POST /assess`: `{ dog_id, use_memory }`. Comparison calls this sequentially, first `false`, then `true`, for compatibility with the local graph database. There is no `/compare` request. A completed baseline remains visible if the memory-enabled call fails.
+- `POST /assess`: `{ dog_id, use_memory, location }`. Comparison calls this sequentially, first `false`, then `true`, for compatibility with the local graph database. There is no `/compare` request. A completed baseline remains visible if the memory-enabled call fails.
 - Assessments display the returned `summary`, `risks`, `possible_causes`, `next_steps`, and `recalled_cases`. Recalled cases display `dog`, `lesson`, `why_relevant`, and `source_id` verbatim. Multiple sources from one dog remain separate entries and inspect actions; one geometric animal connection is labeled with all its returned source IDs. The API supplies no recall status, duration, or human-review status; these are not invented. Human judgment remains an interface policy.
 - `POST /corrections`: `{ dog_id, correction }`. The form collects a human correction, uses a 120-second timeout, and displays actual elapsed seconds. Saved confirmation requires `saved: true`; the returned `lesson` and `source_id` are shown in the correction receipt. Unconfirmed saves preserve the form. Assessment requests also allow 120 seconds because recall and model generation can be slow.
 - `GET /why`: in live mode the design-record button requests the backend's default question and displays the returned `question`, `answer`, `source_id`, `checkpoint_id`, `commit`, and expandable `evidence` text. It allows 120 seconds for recall and model generation. Loading, malformed-response and server-error states never substitute checkpoint data. A 503 explains that the checkpoint must be loaded into backend memory; retry repeats the real request. Preview mode makes no `/why` request and prompts switching to live mode.
@@ -59,3 +59,13 @@ The casebook uses paper white (`#F4F1E9`), ink (`#202020`), cobalt (`#203DB5`) a
 Browser coverage includes preview and live-contract flows, sequential requests, text comparison filters, source highlighting, evidence expansion, correction confirmation after simulated 61- and 119-second waits, presentation shortcuts, reduced motion, and all three target viewport sizes. API contract tests simulate responses and do not establish that a local persistent-memory engine is running.
 
 The source-provenance integration is validated against `987321d`: tests cover two distinct sources recalled from Leo without collapsing their lessons, source IDs in connections and correction receipts, and `/why` loading, success, 503, retry, malformed data, verbatim multiline evidence, and mobile overflow. These are controlled API contract tests; they do not establish that the backend or its Entire checkpoint dataset is running locally.
+
+## Location-aware assessment
+
+The selected animal's **Current Location** field accepts free text (up to the backend's 100-character limit), with `Kennel 4` as a placeholder rather than a prefilled fact. Each animal keeps its own location draft for this page session. Presentation mode retains the editable field. Leading/trailing whitespace is trimmed when sending; a blank location is sent as `null`.
+
+Both sequential comparison requests share the same snapshotted location, and single assessments include it too. Editing location clears the previous results and evidence; editing is disabled while requests are running. Preview fixtures remain static and do not perform location-aware retrieval.
+
+The backend has no typed environmental-hazard flag. Live recalled sources that explicitly mention the entered location in their lesson or relevance receive a prominent location-context treatment, showing the exact returned lesson, relevance and source ID. This is a case-insensitive, whitespace-normalized text match with letter/number boundaries, not a hazard classifier or a claim about current conditions. No environmental incident, repair status or memory response is supplied by the frontend. Other returned sources remain available without being labeled location-specific.
+
+Tests verify identical locations in both comparison bodies, arbitrary free-text locations, single memory-on/off requests, blank values, presentation visibility, per-animal drafts, result invalidation, and source-linked location emphasis only after matching API evidence is returned. Existing correction, provenance and `/why` coverage remains in place.

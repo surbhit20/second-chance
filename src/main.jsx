@@ -19,6 +19,7 @@ import "./styles.css";
 function App() {
   const [selected, setSelected] = useState("sora"),
     [memory, setMemory] = useState(true),
+    [locations, setLocations] = useState({}),
     [mode, setMode] = useState("preview"),
     [health, setHealth] = useState("checking"),
     [memoryCount, setMemoryCount] = useState(null),
@@ -83,6 +84,31 @@ function App() {
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, [savingSince]);
+  const location = locations[selected] || "";
+  const locationMentioned = (text) => {
+    const normalize = (value) =>
+      value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    const needle = normalize(location);
+    if (!needle) return false;
+    const content = normalize(text);
+    for (
+      let index = content.indexOf(needle);
+      index !== -1;
+      index = content.indexOf(needle, index + 1)
+    ) {
+      // Room 4 must not be associated with a source about Room 42.
+      if (
+        !/[\p{L}\p{N}]$/u.test(content.slice(0, index)) &&
+        !/^[\p{L}\p{N}]/u.test(content.slice(index + needle.length))
+      )
+        return true;
+    }
+    return false;
+  };
+  // A text match labels location context, never a verified environmental hazard.
+  const locationSource = (item) =>
+    mode === "live" &&
+    (locationMentioned(item.lesson) || locationMentioned(item.why_relevant));
   const portrait = dogs.find((d) => d.id === selected);
   const liveDog = liveDogs.find((d) => d.id === selected);
   const dog =
@@ -159,7 +185,7 @@ function App() {
     setError("");
     setNotice("");
     setDifferenceOnly(false);
-  }, [selected, mode, memory]);
+  }, [selected, mode, memory, location]);
   async function changeMode(value) {
     setMode(value);
     setLiveDogs([]);
@@ -185,6 +211,7 @@ function App() {
     }
   }
   async function run() {
+    const context = { dog_id: selected, location: location.trim() || null };
     setBusy(true);
     setError("");
     setNotice("");
@@ -198,11 +225,11 @@ function App() {
       } else {
         // The local graph database needs these calls to run sequentially.
         const withoutMemory = validateAssessment(
-          await request("/assess", { dog_id: selected, use_memory: false }),
+          await request("/assess", { ...context, use_memory: false }),
         );
         setResults({ without_memory: withoutMemory });
         const withMemory = validateAssessment(
-          await request("/assess", { dog_id: selected, use_memory: true }),
+          await request("/assess", { ...context, use_memory: true }),
         );
         setResults({ without_memory: withoutMemory, with_memory: withMemory });
       }
@@ -225,6 +252,7 @@ function App() {
               await request("/assess", {
                 dog_id: selected,
                 use_memory: memory,
+                location: location.trim() || null,
               }),
             );
       setResults(memory ? { with_memory: data } : { without_memory: data });
@@ -586,6 +614,24 @@ function App() {
                   <span>02</span> Placement history
                 </span>
                 <p>{dog.story}</p>
+                <label className="current-location">
+                  <span className="field-label">Current Location</span>
+                  <input
+                    type="text"
+                    placeholder="Kennel 4"
+                    maxLength={100}
+                    value={location}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setLocations((previous) => ({
+                        ...previous,
+                        [selected]: event.target.value,
+                      }))
+                    }
+                    aria-description="Optional. Included in live assessments. Preview fixtures do not change with location."
+                    autoComplete="off"
+                  />
+                </label>
               </div>
             </section>
             <section className="experiment" aria-labelledby="experiment-title">
@@ -735,7 +781,19 @@ function App() {
                           {on && result.recalled_cases.length > 0 && (
                             <div className="recall-influences">
                               {result.recalled_cases.map((item, index) => (
-                                <div key={index}>
+                                <div
+                                  key={index}
+                                  className={
+                                    locationSource(item)
+                                      ? "location-source"
+                                      : ""
+                                  }
+                                >
+                                  {locationSource(item) && (
+                                    <strong className="location-context-label">
+                                      Recalled context · {location.trim()}
+                                    </strong>
+                                  )}
                                   <span>
                                     {mode === "preview"
                                       ? "Illustrative experience"
@@ -746,6 +804,11 @@ function App() {
                                       : ""}
                                   </span>
                                   <p>{item.lesson}</p>
+                                  {locationSource(item) && (
+                                    <p className="location-relevance">
+                                      {item.why_relevant}
+                                    </p>
+                                  )}
                                   <button
                                     onClick={() => inspectEvidence(index)}
                                   >
@@ -882,7 +945,7 @@ function App() {
                         : dogs.find((d) => d.name === item.dog);
                     return (
                       <details
-                        className="evidence-entry"
+                        className={`evidence-entry ${locationSource(item) ? "location-evidence" : ""}`}
                         key={`${selected}-${item.source_id || "preview"}-${i}`}
                       >
                         <summary>
@@ -908,6 +971,11 @@ function App() {
                         </summary>
                         <div className="evidence-body">
                           <div>
+                            {locationSource(item) && (
+                              <strong className="location-context-label">
+                                Source mentions {location.trim()}
+                              </strong>
+                            )}
                             <span className="field-label">
                               Remembered lesson
                             </span>
