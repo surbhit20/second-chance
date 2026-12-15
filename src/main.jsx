@@ -1,0 +1,686 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Plus,
+  X,
+  Leaf,
+  Heart,
+  BookOpen,
+  ChevronRight,
+  RefreshCw,
+  ShieldCheck,
+  Fingerprint,
+} from "lucide-react";
+import { dogs, assessment } from "./fixtures";
+import { request, validateAssessment, API_URL } from "./api";
+import "./styles.css";
+
+function App() {
+  const [selected, setSelected] = useState("sora"),
+    [memory, setMemory] = useState(true),
+    [mode, setMode] = useState("preview"),
+    [health, setHealth] = useState("checking"),
+    [results, setResults] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [modal, setModal] = useState(null),
+    [notice, setNotice] = useState(""),
+    [why, setWhy] = useState(null),
+    [liveDogs, setLiveDogs] = useState([]);
+  const dog = dogs.find((d) => d.id === selected);
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.activeElement;
+    function onKey(e) {
+      if (e.key === "Escape") setModal(null);
+      if (e.key === "Tab") {
+        const items = [
+          ...document.querySelectorAll(
+            ".modal button,.modal select,.modal textarea",
+          ),
+        ].filter((x) => !x.disabled);
+        const first = items[0],
+          last = items.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previous?.focus();
+    };
+  }, [modal]);
+  const [form, setForm] = useState({
+    dog_id: "leo",
+    correction_text: "",
+    evidence_source: "",
+    applies_when: "",
+    does_not_apply_when: "",
+  });
+  async function checkHealth() {
+    setHealth("checking");
+    try {
+      await request("/health");
+      setHealth("connected");
+    } catch {
+      setHealth("offline");
+    }
+  }
+  useEffect(() => {
+    checkHealth();
+    const timer = setInterval(checkHealth, 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    setResults(null);
+    setError("");
+    setNotice("");
+  }, [selected, mode, memory]);
+  async function changeMode(value) {
+    setMode(value);
+    setLiveDogs([]);
+    if (value === "live") {
+      try {
+        const data = await request("/dogs");
+        const list = Array.isArray(data) ? data : data.dogs;
+        if (!Array.isArray(list)) throw new Error("Unexpected /dogs response");
+        setLiveDogs(list);
+      } catch (e) {
+        setError(
+          `Unable to load live dogs: ${e.message}. Preview profiles remain visibly labeled; assessments will still use the live API.`,
+        );
+      }
+    }
+  }
+  async function run() {
+    setBusy(true);
+    setError("");
+    setResults(null);
+    try {
+      if (mode === "preview") {
+        await new Promise((r) => setTimeout(r, 650));
+        setResults({
+          without_memory: assessment(selected, false),
+          with_memory: assessment(selected, true),
+        });
+      } else {
+        const data = await request("/compare", { dog_id: selected });
+        setResults({
+          without_memory: validateAssessment(data.without_memory),
+          with_memory: validateAssessment(data.with_memory),
+        });
+      }
+    } catch (e) {
+      setError(`${e.message}. No preview result was substituted.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function runSingle() {
+    setBusy(true);
+    setError("");
+    try {
+      const data =
+        mode === "preview"
+          ? assessment(selected, memory)
+          : validateAssessment(
+              await request("/assess", {
+                dog_id: selected,
+                memory_enabled: memory,
+              }),
+            );
+      setResults(memory ? { with_memory: data } : { without_memory: data });
+    } catch (e) {
+      setError(`${e.message}. No preview result was substituted.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submitCorrection(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      if (mode === "live") await request("/corrections", form);
+      setNotice(
+        mode === "preview"
+          ? "Preview correction recorded for this demonstration only. It was not sent or persisted; fixture evidence is unchanged."
+          : "Correction submitted to the backend. Run a new assessment to inspect its effect.",
+      );
+      setModal(null);
+      setForm({
+        ...form,
+        correction_text: "",
+        evidence_source: "",
+        applies_when: "",
+        does_not_apply_when: "",
+      });
+    } catch (e) {
+      setError(`Correction not saved: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function recall() {
+    setModal("why");
+    setWhy(null);
+    if (mode === "preview") return;
+    try {
+      setWhy(await request("/why"));
+    } catch (e) {
+      setWhy({
+        error: `Checkpoint recall unavailable: ${e.message}. No preview recall was substituted.`,
+      });
+    }
+  }
+  const evidence = [
+    ...new Map(
+      [
+        ...(results?.with_memory?.evidence || []),
+        ...(results?.without_memory?.evidence || []),
+      ].map((e) => [e.source_id, e]),
+    ).values(),
+  ];
+  return (
+    <div className="app-shell">
+      <header className="masthead">
+        <a className="brand" href="#">
+          <span className="brand-mark">
+            <Heart size={22} />
+            <span>Ⅱ</span>
+          </span>
+          <span>
+            SECOND CHANCE<small>EVERY STORY DESERVES TO BE REMEMBERED.</small>
+          </span>
+        </a>
+        <div className="header-right">
+          <span className="edition">
+            THE SHELTER MEMORY PROJECT <span> / </span> VOL. 01
+          </span>
+          <button
+            className={`connection ${health}`}
+            onClick={checkHealth}
+            title={`Check ${API_URL}/health`}
+          >
+            <span />
+            {health === "connected"
+              ? "Backend connected"
+              : health === "checking"
+                ? "Connecting…"
+                : "Backend offline"}
+            <RefreshCw size={12} />
+          </button>
+        </div>
+      </header>
+      <main>
+        <section className="intro">
+          <div>
+            <div className="eyebrow">
+              <span className="little-line" /> A LITTLE CONTEXT CAN CHANGE
+              EVERYTHING
+            </div>
+            <h1>
+              A fresh start.{" "}
+              <br className="mobile-break" /> <em>Not a blank slate.</em>
+            </h1>
+            <p>
+              They can’t tell us their whole story. We can make sure it isn’t
+              forgotten.
+            </p>
+          </div>
+          <div className="intro-note">
+            <Leaf size={24} />
+            <p>
+              Better memory.
+              <br />
+              More thoughtful care.
+            </p>
+          </div>
+        </section>
+        <div className="workspace-heading">
+          <span>
+            <span className="dot" /> THE CASEBOOK{" "}
+            <small>04 ANIMALS · ONE SHARED MEMORY</small>
+          </span>
+          <label className="mode-picker">
+            DATA SOURCE
+            <select
+              disabled={busy}
+                  aria-label="Data source"
+              value={mode}
+              onChange={(e) => changeMode(e.target.value)}
+            >
+              <option value="preview">Preview fixtures</option>
+              <option value="live">Live API</option>
+            </select>
+          </label>
+        </div>
+        <section className="workspace">
+          <aside className="casebook">
+            <div className="casebook-label">
+              EVERY ANIMAL, A WHOLE STORY <span>↓</span>
+            </div>
+            {dogs.map((d) => (
+              <button
+                key={d.id}
+                className={`dog-card ${d.id === selected ? "selected" : ""}`}
+                disabled={busy}
+                  onClick={() => setSelected(d.id)}
+                aria-pressed={d.id === selected}
+              >
+                <img
+                  src={`/dogs/${d.id}.jpg`}
+                  alt={`${d.name}, fictional shelter dog portrait`}
+                />
+                <span className="dog-card-info">
+                  <small>CASE / {d.case}</small>
+                  <strong>{d.name}</strong>
+                  <span>
+                    {d.id === "sora"
+                      ? "New intake"
+                      : d.id === "leo"
+                        ? "Human correction"
+                        : d.id === "tofu"
+                          ? "Previous return"
+                          : "Placement review"}
+                  </span>
+                </span>
+                <span className="dog-card-arrow">
+                  {d.id === selected ? (
+                    <ArrowUpRight size={19} />
+                  ) : (
+                    <ChevronRight size={16} />
+                  )}
+                </span>
+              </button>
+            ))}
+            <div className="casebook-footer">
+              <BookOpen size={16} />
+              <p>
+                Different stories.
+                <br />
+                <strong>Lessons that stay.</strong>
+              </p>
+            </div>
+          </aside>
+          <div className="case-detail" key={selected}>
+            <div className="portrait">
+              <img
+                src={`/dogs/${dog.id}.jpg`}
+                alt={`${dog.name}'s expressive portrait`}
+              />
+              <div className="portrait-top">
+                <span>CASE FILE / {dog.case}</span>
+                <Heart size={20} />
+              </div>
+              <div className="portrait-caption">
+                <span>{dog.tag}</span>
+                <h2>
+                  {dog.name}
+                  <span>↗</span>
+                </h2>
+                <p>
+                  {dog.age} <span>·</span> {dog.type}
+                </p>
+              </div>
+              <span className="portrait-credit">
+                ILLUSTRATIVE PORTRAIT · FICTIONAL CASE
+              </span>
+            </div>
+            <div className="case-context">
+              <div className="context-label">
+                01 / WHAT WE KNOW <span>{"PREVIEW PROFILE"}</span>
+              </div>
+              <h3>{dog.breed}</h3>
+              <p>{dog.history}</p>
+              <div className="placement">
+                <span>PLACEMENT CONTEXT</span>
+                <p>{dog.context}</p>
+              </div>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setForm({ ...form, dog_id: selected });
+                  setModal("correction");
+                }}
+              >
+                <Plus size={15} /> Add a human correction{" "}
+                <ArrowUpRight size={14} />
+              </button>
+            </div>
+          </div>
+          <section className="assessment">
+            <div className="assessment-top">
+              <div className="eyebrow">02 / A MORE INFORMED NEXT CHAPTER</div>
+              <span className="small-leaf">
+                <Leaf size={17} />
+              </span>
+            </div>
+            <h2>
+              One animal.
+              <br />
+              <em>Two possible futures.</em>
+            </h2>
+            <p className="assessment-intro">
+              See what changes when an assessment carries the lessons of the
+              animals who came before.
+            </p>
+            <div className="memory-control">
+              <div>
+                <Fingerprint size={19} />
+                <span>
+                  Persistent memory
+                  <small>
+                    {memory
+                      ? "Past lessons, present care."
+                      : "A fresh assessment, without recall."}
+                  </small>
+                </span>
+              </div>
+              <button
+                disabled={busy}
+                  role="switch"
+                aria-checked={memory}
+                aria-label="Persistent memory"
+                className={`toggle ${memory ? "on" : ""}`}
+                onClick={() => setMemory(!memory)}
+              >
+                <span />
+              </button>
+              <b>{memory ? "ON" : "OFF"}</b>
+            </div>
+            <button className="primary-button" onClick={run} disabled={busy}>
+              {busy ? (
+                <>
+                  <RefreshCw size={16} className="spin" /> Assessing…
+                </>
+              ) : (
+                <>
+                  Run assessment <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+            <div className="run-caption">
+              {mode === "preview"
+                ? "PREVIEW COMPARISON · NO LIVE MEMORY RETRIEVAL"
+                : "LIVE COMPARISON · REQUESTS BOTH MEMORY CONDITIONS"}
+            </div>
+            <button
+              className="single-button"
+              disabled={busy}
+              onClick={runSingle}
+            >
+              Run {memory ? "memory ON" : "memory OFF"} only{" "}
+              <ArrowUpRight size={12} />
+            </button>
+            {error && (
+              <div role="alert" className="error">
+                {error}
+              </div>
+            )}
+            {notice && (
+              <div role="status" className="notice">
+                {notice}
+              </div>
+            )}
+            <div className="comparison">
+              {[false, true].map((on) => {
+                const result = on
+                  ? results?.with_memory
+                  : results?.without_memory;
+                return (
+                  <article
+                    className={`future ${on ? "remembered" : ""}`}
+                    key={String(on)}
+                  >
+                    <div className="future-heading">
+                      <span className="future-number">{on ? "B" : "A"}</span>
+                      <span>{on ? "WITH MEMORY" : "WITHOUT MEMORY"}</span>
+                      {on && <Leaf size={13} />}
+                    </div>
+                    {result ? (
+                      <>
+                        <span className="result-label">
+                          {mode === "preview"
+                            ? "ILLUSTRATIVE FIXTURE"
+                            : "LIVE API RESULT"}
+                        </span>
+                        <h3>{result.summary}</h3>
+                        <ul>
+                          {result.risk_flags.map((x, i) => (
+                            <li key={i}>{x}</li>
+                          ))}
+                        </ul>
+                        <h4>ASK NEXT</h4>
+                        {result.recommended_questions.map((x, i) => (
+                          <p key={i}>{x}</p>
+                        ))}
+                        <h4>RECOMMENDED ACTIONS</h4>
+                        {result.recommended_actions.map((x, i) => (
+                          <p key={i}>{x}</p>
+                        ))}
+                        <div className="result-meta">
+                          {result.requires_human_review
+                            ? "Human review required"
+                            : "Review status: " +
+                              String(result.requires_human_review)}
+                          <br />
+                          {result.recall_status} · {result.duration_ms} ms
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3>
+                          {on ? "A lesson remembered." : "A first impression."}
+                        </h3>
+                        <p>
+                          {on
+                            ? "Relevant history. Human corrections. A more considered next step."
+                            : "Current observations, without the context of past cases."}
+                        </p>
+                        <span className="awaiting">
+                          {busy
+                            ? "ASSESSMENT IN PROGRESS"
+                            : "AWAITING ASSESSMENT"}{" "}
+                          <span>↗</span>
+                        </span>
+                      </>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+            <div className="human-note">
+              <ShieldCheck size={16} />
+              <p>
+                AI informs. People decide.
+                <br />
+                <span>Every placement deserves human judgment.</span>
+              </p>
+            </div>
+          </section>
+        </section>
+        <section className="evidence-bar">
+          <div className="evidence-title">
+            <BookOpen size={20} />
+            <div>
+              <span>THE MEMORY TRAIL</span>
+              <p>Good decisions have roots.</p>
+            </div>
+          </div>
+          <div className="evidence-content">
+            {evidence.length ? (
+              evidence.map((e) => (
+                <details key={e.source_id}>
+                  <summary>
+                    {e.title} <code>{e.source_id}</code>
+                    <Plus size={13} />
+                  </summary>
+                  <p>{e.excerpt}</p>
+                  <small>
+                    DOG / {e.dog_id} ·{" "}
+                    {mode === "preview"
+                      ? "PREVIEW EVIDENCE, NOT RETRIEVED MEMORY"
+                      : "BACKEND EVIDENCE"}
+                  </small>
+                </details>
+              ))
+            ) : (
+              <p>
+                {mode === "preview"
+                  ? "Preview evidence appears after an assessment. Nothing has been retrieved from persistent memory."
+                  : "Evidence returned by the backend will appear here after assessment."}
+              </p>
+            )}
+          </div>
+          <span className="evidence-badge">
+            {mode === "preview" ? "FIXTURE DATA" : "LIVE API MODE"}
+          </span>
+        </section>
+        <footer>
+          <p>
+            Built for the ones who deserve <em>another beginning.</em>
+          </p>
+          <button onClick={recall}>
+            Why were you built this way? <ArrowUpRight size={14} />
+          </button>
+          <span>SECOND CHANCE / 2026</span>
+        </footer>
+      </main>
+      {modal && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              autoFocus
+              className="close"
+              aria-label="Close dialog"
+              onClick={() => setModal(null)}
+            >
+              <X size={20} />
+            </button>
+            {modal === "correction" ? (
+              <>
+                <div className="eyebrow">HUMAN KNOWLEDGE, HELD WITH CARE</div>
+                <h2 id="modal-title">
+                  A correction can
+                  <br />
+                  <em>change a story.</em>
+                </h2>
+                <p className="modal-note">
+                  {mode === "preview"
+                    ? "Preview only. This form does not persist information or change fixture assessments."
+                    : "Submit a correction to the live shelter memory backend."}
+                </p>
+                {error && <div role="alert" className="error">{error}</div>}
+                <form onSubmit={submitCorrection}>
+                  <label>
+                    Animal
+                    <select
+                      value={form.dog_id}
+                      onChange={(e) =>
+                        setForm({ ...form, dog_id: e.target.value })
+                      }
+                    >
+                      {dogs.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {[
+                    [
+                      "correction_text",
+                      "What should the agent know?",
+                      "Veterinary examination identified dental pain…",
+                    ],
+                    [
+                      "evidence_source",
+                      "Evidence source",
+                      "Veterinary report / source identifier",
+                    ],
+                    [
+                      "applies_when",
+                      "Applies when",
+                      "Similar meal-related symptoms warrant investigation",
+                    ],
+                    [
+                      "does_not_apply_when",
+                      "Does not apply when",
+                      "Do not assume the same diagnosis in another animal",
+                    ],
+                  ].map(([key, label, placeholder]) => (
+                    <label key={key}>
+                      {label}
+                      <textarea
+                        required
+                        value={form[key]}
+                        placeholder={placeholder}
+                        onChange={(e) =>
+                          setForm({ ...form, [key]: e.target.value })
+                        }
+                      />
+                    </label>
+                  ))}
+                  <button className="primary-button" disabled={busy}>
+                    {busy
+                      ? "Submitting…"
+                      : mode === "preview"
+                        ? "Record preview correction"
+                        : "Submit human correction"}
+                    <ArrowRight size={16} />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">THE DECISIONS BEHIND THE DESIGN</div>
+                <h2 id="modal-title">
+                  Memory needs
+                  <br />
+                  <em>accountability, too.</em>
+                </h2>
+                {mode === "preview" ? (
+                  <>
+                    <span className="preview-pill">
+                      PREVIEW EXPLANATION · NOT CHECKPOINT RECALL
+                    </span>
+                    <p>
+                      Second Chance separates observations from remembered
+                      evidence, keeps human corrections visible, and places
+                      final decisions with shelter staff.
+                    </p>
+                    <p>
+                      Live mode calls <code>GET /why</code> for backend-provided
+                      Entire checkpoint recall. No checkpoint response is
+                      fabricated here.
+                    </p>
+                  </>
+                ) : why ? (
+                  <pre>{JSON.stringify(why, null, 2)}</pre>
+                ) : (
+                  <p>Requesting checkpoint context from the backend…</p>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
