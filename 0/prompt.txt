@@ -1,0 +1,65 @@
+Keep placeholders
+
+---
+
+<pasted_content id="e8c8">
+SOURCE 1: Adoption records
+
+AR-001 | Tofu | Returned adoption
+
+* Placed: October 3. Returned: October 19.
+* Home: Two adults and a 2-year-old.
+* Observation: Tofu stiffened and growled when the toddler reached toward his food bowl. No bite occurred.
+* Circumstances: Fed in the kitchen while the toddler was nearby.
+* Vet check after return: Healthy, no pain found.
+* What helped: Meals in a separate, closed room.
+* Unknown: Behavior around older children.
+
+AR-002 | Dunkin | Placement request
+
+* Proposed home: Two parents and a 3-year-old.
+* Family’s question: Is he ready to come home this weekend?
+
+AR-003 | Leo | Placement request
+
+* Proposed home: A couple with a 4-year-old.
+
+AR-004 | Sora | Placement request
+
+* Proposed home: One adult and a 5-year-old who visits on weekends.
+
+SOURCE 2: Veterinary and foster notes
+
+FN-001 | Dunkin
+
+* Gets tense at mealtimes and eats faster when anyone walks past.
+* Relaxed during the rest of the day.
+* Vet examination: Healthy, teeth normal.
+
+FN-002 | Leo
+
+* Growled once during dinner this week.
+* Drops dry food and chews on one side.
+
+FN-003 | Sora
+
+* New this week: Grumbles when eating kibble but is comfortable eating soft food.
+* No dental examination on file.
+
+LIVE HUMAN CORRECTION: DO NOT SEED
+
+COR-001 | Leo
+
+* A veterinarian identified a cracked tooth.
+* The tooth was treated, and Leo now eats calmly with people nearby.
+* Previous growling may have been associated with dental pain.
+* This lesson is relevant when similar behavior accompanies possible oral discomfort.
+* Do not automatically apply it when a relevant veterinary examination has ruled out pain.
+* It does not establish another animal’s diagnosis or safety around children.
+
+Please replace the placeholder records with these, preserve the source IDs and rerun the live tests.
+
+Also run Dunkin as a negative-control case after Leo’s correction. The agent should consider his normal dental examination rather than blindly transferring Leo’s medical explanation.
+
+Keep the API backward-compatible with my frontend and send me the updated commit when ready.
+</pasted_content id="e8c8">
