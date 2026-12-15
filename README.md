@@ -21,7 +21,7 @@ The interface starts in **Preview fixtures** mode. These are static, explicitly 
 - `GET /dogs`: loaded when selecting live mode; fictional casebook context remains labeled as preview profile context.
 - `POST /compare`: `{ dog_id }`, returns `without_memory` and `with_memory`.
 - `POST /assess`: `{ dog_id, memory_enabled }`, via the single-condition action below the primary comparison action.
-- `POST /corrections`: all five specified correction fields. Successful submission is acknowledged only after backend success.
+- `POST /corrections`: all five specified correction fields. Uses a 120-second timeout and displays actual elapsed seconds while saving. Saved confirmation requires an explicit `stored: true` response; unconfirmed saves preserve the form for review or retry.
 - `GET /why`: live checkpoint recall in the design explanation dialog.
 
 The primary **Run assessment** action compares both memory conditions. The toggle controls the additional single-condition action. All placement decisions remain with humans. The frontend does not claim to restart or persist an agent; the restart demonstration requires the backend to be restarted independently.

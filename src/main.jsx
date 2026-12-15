@@ -24,17 +24,27 @@ function App() {
     [health, setHealth] = useState("checking"),
     [results, setResults] = useState(null),
     [busy, setBusy] = useState(false),
+    [savingSince, setSavingSince] = useState(null),
+    [elapsedSeconds, setElapsedSeconds] = useState(0),
     [error, setError] = useState(""),
     [modal, setModal] = useState(null),
     [notice, setNotice] = useState(""),
     [why, setWhy] = useState(null),
     [liveDogs, setLiveDogs] = useState([]);
+  useEffect(() => {
+    if (savingSince === null) return;
+    const update = () =>
+      setElapsedSeconds(Math.floor((Date.now() - savingSince) / 1000));
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [savingSince]);
   const dog = dogs.find((d) => d.id === selected);
   useEffect(() => {
     if (!modal) return;
     const previous = document.activeElement;
     function onKey(e) {
-      if (e.key === "Escape") setModal(null);
+      if (e.key === "Escape" && savingSince === null) setModal(null);
       if (e.key === "Tab") {
         const items = [
           ...document.querySelectorAll(
@@ -57,7 +67,7 @@ function App() {
       document.removeEventListener("keydown", onKey);
       previous?.focus();
     };
-  }, [modal]);
+  }, [modal, savingSince]);
   const [form, setForm] = useState({
     dog_id: "leo",
     correction_text: "",
@@ -146,14 +156,26 @@ function App() {
   }
   async function submitCorrection(e) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
+    if (mode === "live") {
+      setElapsedSeconds(0);
+      setSavingSince(Date.now());
+    }
     try {
-      if (mode === "live") await request("/corrections", form);
+      if (mode === "live") {
+        const response = await request("/corrections", form);
+        if (response?.stored !== true)
+          throw new Error(
+            "The API did not confirm stored: true. Your correction is still in this form.",
+          );
+      }
       setNotice(
         mode === "preview"
           ? "Preview correction recorded for this demonstration only. It was not sent or persisted; fixture evidence is unchanged."
-          : "Correction submitted to the backend. Run a new assessment to inspect its effect.",
+          : "Saved to memory. Run a new assessment to inspect its effect.",
       );
       setModal(null);
       setForm({
@@ -164,8 +186,9 @@ function App() {
         does_not_apply_when: "",
       });
     } catch (e) {
-      setError(`Correction not saved: ${e.message}`);
+      setError(`Save not confirmed: ${e.message}`);
     } finally {
+      setSavingSince(null);
       setBusy(false);
     }
   }
@@ -228,8 +251,8 @@ function App() {
               EVERYTHING
             </div>
             <h1>
-              A fresh start.{" "}
-              <br className="mobile-break" /> <em>Not a blank slate.</em>
+              A fresh start. <br className="mobile-break" />{" "}
+              <em>Not a blank slate.</em>
             </h1>
             <p>
               They can’t tell us their whole story. We can make sure it isn’t
@@ -254,7 +277,7 @@ function App() {
             DATA SOURCE
             <select
               disabled={busy}
-                  aria-label="Data source"
+              aria-label="Data source"
               value={mode}
               onChange={(e) => changeMode(e.target.value)}
             >
@@ -273,7 +296,7 @@ function App() {
                 key={d.id}
                 className={`dog-card ${d.id === selected ? "selected" : ""}`}
                 disabled={busy}
-                  onClick={() => setSelected(d.id)}
+                onClick={() => setSelected(d.id)}
                 aria-pressed={d.id === selected}
               >
                 <img
@@ -387,7 +410,7 @@ function App() {
               </div>
               <button
                 disabled={busy}
-                  role="switch"
+                role="switch"
                 aria-checked={memory}
                 aria-label="Persistent memory"
                 className={`toggle ${memory ? "on" : ""}`}
@@ -556,7 +579,12 @@ function App() {
         </footer>
       </main>
       {modal && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            if (savingSince === null) setModal(null);
+          }}
+        >
           <section
             className="modal"
             role="dialog"
@@ -567,8 +595,11 @@ function App() {
             <button
               autoFocus
               className="close"
+              disabled={savingSince !== null}
               aria-label="Close dialog"
-              onClick={() => setModal(null)}
+              onClick={() => {
+                if (savingSince === null) setModal(null);
+              }}
             >
               <X size={20} />
             </button>
@@ -585,11 +616,16 @@ function App() {
                     ? "Preview only. This form does not persist information or change fixture assessments."
                     : "Submit a correction to the live shelter memory backend."}
                 </p>
-                {error && <div role="alert" className="error">{error}</div>}
+                {error && (
+                  <div role="alert" className="error">
+                    {error}
+                  </div>
+                )}
                 <form onSubmit={submitCorrection}>
                   <label>
                     Animal
                     <select
+                      disabled={busy}
                       value={form.dog_id}
                       onChange={(e) =>
                         setForm({ ...form, dog_id: e.target.value })
@@ -627,6 +663,7 @@ function App() {
                     <label key={key}>
                       {label}
                       <textarea
+                        disabled={busy}
                         required
                         value={form[key]}
                         placeholder={placeholder}
@@ -636,9 +673,17 @@ function App() {
                       />
                     </label>
                   ))}
+                  {savingSince !== null && (
+                    <p role="status" aria-live="polite">
+                      Saving to memory · {elapsedSeconds}s elapsed. Waiting for
+                      backend confirmation.
+                    </p>
+                  )}
                   <button className="primary-button" disabled={busy}>
                     {busy
-                      ? "Submitting…"
+                      ? mode === "live"
+                        ? `Saving to memory · ${elapsedSeconds}s`
+                        : "Recording preview…"
                       : mode === "preview"
                         ? "Record preview correction"
                         : "Submit human correction"}

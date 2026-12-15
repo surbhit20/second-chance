@@ -4,7 +4,7 @@ export async function request(path, body) {
     method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(path === "/corrections" ? 120000 : 15000),
   });
   if (!response.ok) throw new Error(`API ${response.status}: ${path}`);
   return response.json();

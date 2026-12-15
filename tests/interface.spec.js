@@ -72,6 +72,7 @@ test("live API contracts, correction persistence request, recall, and no silent 
     const path = new URL(req.url()).pathname;
     calls.push({ path, body: req.postDataJSON() });
     let data = { status: "ok" };
+    if (path === "/corrections") data = { stored: true };
     if (path === "/dogs") data = [{ id: "sora", name: "Sora" }];
     if (path === "/compare")
       data = {
@@ -125,9 +126,7 @@ test("live API contracts, correction persistence request, recall, and no silent 
   ])
     await page.getByLabel(label, { exact: true }).fill(value);
   await page.getByRole("button", { name: "Submit human correction" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "submitted to the backend",
-  );
+  await expect(page.getByRole("status")).toContainText("Saved to memory");
   expect(calls.find((c) => c.path === "/corrections").body.dog_id).toBe("sora");
   await page
     .getByRole("button", { name: "Why were you built this way?" })
@@ -144,4 +143,64 @@ test("live API contracts, correction persistence request, recall, and no silent 
     "No preview result was substituted",
   );
   await expect(page.getByText("ILLUSTRATIVE FIXTURE")).toHaveCount(0);
+});
+
+test("slow correction shows elapsed time and requires stored true", async ({
+  page,
+}) => {
+  await page.clock.install();
+  let pending;
+  await page.route("http://127.0.0.1:8000/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/corrections") {
+      pending = route;
+      return;
+    }
+    await route.fulfill({ json: path === "/dogs" ? [] : { status: "ok" } });
+  });
+  await page.goto("/");
+  await page.getByLabel("Data source").selectOption("live");
+  await page.getByRole("button", { name: "Add a human correction" }).click();
+  for (const label of [
+    "What should the agent know?",
+    "Evidence source",
+    "Applies when",
+    "Does not apply when",
+  ])
+    await page
+      .getByLabel(label, { exact: true })
+      .fill("Test correction evidence");
+  await page.getByRole("button", { name: "Submit human correction" }).click();
+  await expect.poll(() => Boolean(pending)).toBe(true);
+  await expect(
+    page.getByRole("button", { name: "Saving to memory · 0s" }),
+  ).toBeDisabled();
+  await page.clock.runFor(61000);
+  await expect(
+    page.getByRole("button", { name: "Saving to memory · 61s" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByText("Saved to memory.", { exact: false }),
+  ).toHaveCount(0);
+  await pending.fulfill({ json: { stored: false } });
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "did not confirm stored: true",
+  );
+  await expect(
+    page.getByRole("textbox", {
+      name: "What should the agent know?",
+      exact: true,
+    }),
+  ).toHaveValue("Test correction evidence");
+  pending = null;
+  await page.getByRole("button", { name: "Submit human correction" }).click();
+  await expect.poll(() => Boolean(pending)).toBe(true);
+  await page.clock.runFor(119000);
+  await expect(
+    page.getByRole("button", { name: "Saving to memory · 119s" }),
+  ).toBeDisabled();
+  await pending.fulfill({ json: { stored: true } });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Saved to memory");
 });
