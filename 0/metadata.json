@@ -1,0 +1,68 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y0Y40PWRKEVXYBMW6MMJ0R",
+  "session_id": "01a27b38-74bf-7410-b390-a9d4099d4d03",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T23:34:52.831433Z",
+  "branch": "feature/voice-ai",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "README.md",
+    "artifacts/correction-preview.png",
+    "artifacts/desktop-1440.png",
+    "artifacts/desktop-1920.png",
+    "artifacts/desktop-assessed.png",
+    "artifacts/desktop.png",
+    "artifacts/mobile.png",
+    "artifacts/presentation-contract-test.png",
+    "artifacts/recall-contract-test.png",
+    "artifacts/voice-modal-desktop.png",
+    "artifacts/voice-modal-mobile.png",
+    "main.py",
+    "src/VoiceControls.jsx",
+    "src/main.jsx",
+    "src/styles.css",
+    "src/voiceApi.js",
+    "test_voice.py",
+    "tests/interface.spec.js",
+    "tests/voice.spec.js",
+    "voice.py"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.1-sol",
+  "turn_id": "44c2cf135bc0",
+  "checkpoint_transcript_start": 1533,
+  "transcript_lines_at_start": 1533,
+  "compact_transcript_start": 274,
+  "token_usage": {
+    "input_tokens": 93695,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 11719919,
+    "output_tokens": 49888,
+    "api_call_count": 33
+  },
+  "session_token_usage": {
+    "input_tokens": 447275,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 37084907,
+    "output_tokens": 163101,
+    "api_call_count": 196
+  },
+  "redaction": {
+    "replacements": 39,
+    "layers": {
+      "betterleaks": 13,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 8,
+      "credentialed_uri": 2,
+      "entropy": 17,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 14
+  }
+}

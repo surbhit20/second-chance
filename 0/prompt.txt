@@ -1,0 +1,63 @@
+Add a minimal, functional voice input feature to Second Chance using Deepgram.
+
+**Feature name: Voice to Memory**
+
+Add a microphone button inside the existing human correction modal.
+
+Requirements:
+
+- Record audio using the browser MediaRecorder API.
+- Transcribe the recording using Deepgram through a server-side endpoint.
+- Populate the existing correction text field with the transcription.
+- Allow staff to review and edit the transcription before submitting.
+- Use the existing correction API to persist approved information in Cognee.
+- Never save a transcription automatically.
+- Keep the Deepgram API key in the backend environment file. Never expose it to the browser or commit it.
+- Provide recording, processing, success and error states.
+- Preserve manual text input if voice is unavailable.
+- Stop microphone access after recording.
+- Match the existing cream and cobalt editorial design.
+- Change the location placeholder from Kennel 4 to e.g. Kennel 4.
+- Preserve existing memory behavior, tests, Entire checkpoints and API compatibility.
+
+Coordinate with Surbhith before changing backend files. Use a separate feature branch so the verified submission branch remains available.
+
+Run tests and verify actual microphone transcription before claiming the integration works.
+
+Do not introduce a conversational chatbot, background music or unrelated features.
+
+---
+
+i'm putting your submission branch on main right now, don't push anything. voice is cancelled, we're submitting
+
+---
+
+Don't create a GitHub issue. Pause the voice work and change no files until I say "start voice". I'm recording a demo from this folder first.
+
+---
+
+Proceed immediately with the Voice to Memory feature.
+
+The latest integrated application is on main at commit cc41216.
+
+Both Deepgram and ElevenLabs API credentials are configured in ~/Workspace/second-chance-backend/.env.
+
+Create a separate feature/voice-ai branch from the latest main.
+
+Implement:
+
+1. Deepgram Nova-3 microphone recording and transcription inside the human correction modal.
+2. Human review of the transcription before saving to Cognee.
+3. ElevenLabs narration of animal stories and actual assessment recommendations.
+4. Use the ELEVENLABS_VOICE_ID and ELEVENLABS_MODEL_ID configured in .env. Verify their availability with a real API request.
+5. Elegant microphone and speaker buttons with animated waveforms.
+6. Playback, pause, stop and error handling.
+7. Manual text fallback if voice services fail.
+
+The frontend runs from ~/Workspace/second-chance on port 3000. The backend runs from ~/Workspace/second-chance-backend on port 8000. Ensure the changes are available in the actual running application.
+
+Do not expose or log credentials. Preserve existing memory, illustrations, location safeguards and Entire checkpoints.
+
+Run frontend and backend tests, verify both voice APIs and provide exact restart commands.
+
+Do not merge into main until both integrations are tested. Prioritize functionality and speed.

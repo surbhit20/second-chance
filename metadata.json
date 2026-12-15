@@ -1,0 +1,59 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y0Y40PWRKEVXYBMW6MMJ0R",
+  "strategy": "manual-commit",
+  "branch": "feature/voice-ai",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "README.md",
+    "artifacts/correction-preview.png",
+    "artifacts/desktop-1440.png",
+    "artifacts/desktop-1920.png",
+    "artifacts/desktop-assessed.png",
+    "artifacts/desktop.png",
+    "artifacts/mobile.png",
+    "artifacts/presentation-contract-test.png",
+    "artifacts/recall-contract-test.png",
+    "artifacts/voice-modal-desktop.png",
+    "artifacts/voice-modal-mobile.png",
+    "main.py",
+    "src/VoiceControls.jsx",
+    "src/main.jsx",
+    "src/styles.css",
+    "src/voiceApi.js",
+    "test_voice.py",
+    "tests/interface.spec.js",
+    "tests/voice.spec.js",
+    "voice.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 93695,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 11719919,
+    "output_tokens": 49888,
+    "api_call_count": 33
+  },
+  "redaction": {
+    "replacements": 39,
+    "layers": {
+      "betterleaks": 13,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 8,
+      "credentialed_uri": 2,
+      "entropy": 17,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
