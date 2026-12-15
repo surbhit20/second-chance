@@ -1,0 +1,17 @@
+one last improvement from our mock judging.
+
+An ordinary LLM might recommend a dental check for Sora even without memory. We need to demonstrate something it couldn’t know independently.
+
+Let’s add one extra scenario:
+
+• Leo’s cracked tooth was associated with a damaged bar in Kennel 4.
+• Sora is now housed in Kennel 4.
+• After restarting, Cognee recalls Leo’s incident and recommends inspecting the kennel and checking whether the damage was repaired.
+
+This proves that our agent remembers shelter-specific experiences, not just general veterinary knowledge.
+
+Keep the existing working demo and API intact. Add this as a separate test if feasible. Don’t hardcode the result.
+
+Let me know how much effort this requires.
+
+Please keep the existing API backward-compatible so my frontend continues working. Once the test passes, send me the commit SHA and actual results from both memory conditions.
