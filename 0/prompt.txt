@@ -1,0 +1,37 @@
+Make one minor naming change.
+
+Change the displayed animal name from Sora to Sophie throughout the frontend, including the casebook, assessment headings, presentation mode and preview fixtures.
+
+Keep the internal dog_id as "sora" for backend compatibility.
+
+Map backend responses containing the animal name Sora to Sophie for display purposes only.
+
+Do not modify source identifiers, historical evidence, raw API responses, backend files or assessment logic.
+
+Add a discreet disclosure that animal names are used with permission and all case histories and portraits are fictional or illustrative. Only claim permission once obtained.
+
+Preserve all existing functionality and run the frontend tests.
+
+---
+
+Replace our existing animal portraits with the new illustrated artwork located at ~/Downloads/second-chance-dogs.png.
+
+The image contains four quadrants:
+- Top left: Leo
+- Top right: Dunkin
+- Bottom left: Tofu
+- Bottom right: Sophie
+
+1. Crop each quadrant into a separate optimized WebP image.
+2. Store them locally in the frontend public assets directory.
+3. Replace all existing animal portraits throughout the website, including the sidebar, casebook, memory trail and presentation mode.
+4. Display only their names. Do not display breeds or rescue classifications as identity labels.
+5. Change Sora's display name to Sophie, but preserve the internal dog_id "sora" and all API compatibility.
+6. Add a tasteful, subtle hover animation to the portraits. Respect prefers-reduced-motion.
+7. Preserve our existing Swiss editorial design, layout, typography and color palette.
+8. Clearly disclose that all case histories and illustrations are fictional and do not describe the actual pets.
+9. Do not change the backend, Cognee memory, API contracts, assessment logic or Entire configurations.
+10. Run all frontend tests and the production build. Verify desktop and mobile rendering.
+11. Commit and push only to feature/frontend after verification. Do not merge into main or the submission branch.
+
+This is strictly a visual update. Do not introduce additional features.
