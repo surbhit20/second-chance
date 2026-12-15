@@ -1,0 +1,15 @@
+Teammate: 
+
+<pasted_content id="e8c8">
+Bro, this is excellent! We already have enough evaluation results for the presentation. No separate eval framework needed.
+
+Just one small but important improvement: the agent should distinguish location-specific hazards from general behavioral lessons.
+
+An incident in Kennel 4 shouldn't automatically generate the same location-specific warning for Kennel 2.
+
+Please add a general location-matching safeguard, not a hardcoded kennel rule. Preserve existing child-safety precautions too.
+
+Save the actual evaluation results in the README, including any failed tests.
+
+I'll handle the location input and visualization in the frontend. Then let's integrate, rehearse and record the demo.
+</pasted_content id="e8c8">
