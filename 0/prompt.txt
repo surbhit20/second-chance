@@ -1,0 +1,1 @@
+Saving a correction may take up to 60 seconds. Show a clear "Saving to memory" state with elapsed seconds, disable the button, and don't time out before 120 seconds. Show "Saved" only when the API returns stored: true. Do not fake progress.
