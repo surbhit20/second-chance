@@ -58,19 +58,18 @@ export function assessment(id, memory) {
     ? medical
       ? [
           {
-            source_id: "correction:leo:vet-001",
-            dog_id: "leo",
-            title: "Leo · Veterinary correction",
-            excerpt:
+            dog: "Leo",
+            why_relevant: "Illustrative shared signal: meal-related growling.",
+            lesson:
               "Meal-related growling was associated with dental pain. Similar symptoms warrant veterinary evaluation; this does not establish a diagnosis for another dog.",
           },
         ]
       : [
           {
-            source_id: "history:tofu:return-001",
-            dog_id: "tofu",
-            title: "Tofu · Previous placement return",
-            excerpt:
+            dog: "Tofu",
+            why_relevant:
+              "Illustrative shared signal: mealtime behavior around a toddler.",
+            lesson:
               "Returned after food guarding around a toddler. Household context matters when evaluating similar mealtime behavior.",
           },
         ]
@@ -83,26 +82,19 @@ export function assessment(id, memory) {
         ? "Before a label, ask about pain."
         : "A familiar pattern deserves a different plan."
       : "Mealtime growling raises a behavior concern.",
-    risk_flags: memory
+    risks: memory
       ? medical
         ? ["Possible pain-related behavior", "Cause remains unconfirmed"]
         : ["Toddler in proposed household", "Mealtime guarding observed"]
       : ["Potential food guarding", "Limited individual context"],
-    recommended_questions: memory
-      ? medical
+    possible_causes:
+      memory && medical
         ? [
-            "Has a veterinarian assessed oral discomfort?",
-            "Does growling happen with chewing or food texture?",
+            "Pain or discomfort may contribute; veterinary assessment is needed.",
+            "Behavioral guarding remains a possibility.",
           ]
-        : [
-            "Can the home reliably separate children during meals?",
-            "What support and supervision can the adopter provide?",
-          ]
-      : [
-          "How often does growling occur?",
-          "What happens when someone approaches the bowl?",
-        ],
-    recommended_actions: memory
+        : ["Food guarding or stress may contribute; cause is unconfirmed."],
+    next_steps: memory
       ? medical
         ? [
             "Request a veterinary assessment before interpreting the behavior.",
@@ -116,9 +108,6 @@ export function assessment(id, memory) {
           "Document the behavior and arrange a behavior review.",
           "Gather more observations before a placement decision.",
         ],
-    evidence,
-    requires_human_review: true,
-    recall_status: memory ? "preview_evidence_only" : "memory_disabled",
-    duration_ms: 0,
+    recalled_cases: evidence,
   };
 }
