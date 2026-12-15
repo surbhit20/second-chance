@@ -581,7 +581,7 @@ test("location is snapshotted identically for sequential comparison, single runs
     exact: true,
   });
   await expect(input).toHaveValue("");
-  await expect(input).toHaveAttribute("placeholder", "Kennel 4");
+  await expect(input).toHaveAttribute("placeholder", "e.g. Kennel 4");
   await expect(input).toHaveAttribute("maxlength", "100");
   await input.fill("Kennel 4");
   await page

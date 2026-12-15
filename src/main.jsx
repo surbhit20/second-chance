@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Check,
 } from "lucide-react";
+import { VoiceInput, Narration } from "./VoiceControls";
 import { MemoryConnection } from "./MemoryConnection";
 import { dogs, assessment } from "./fixtures";
 import { request, validateAssessment, validateWhy, API_URL } from "./api";
@@ -30,6 +31,7 @@ function App() {
     [memoryCount, setMemoryCount] = useState(null),
     [results, setResults] = useState(null),
     [busy, setBusy] = useState(false),
+    [voiceBusy, setVoiceBusy] = useState(false),
     [savingSince, setSavingSince] = useState(null),
     [elapsedSeconds, setElapsedSeconds] = useState(0),
     [error, setError] = useState(""),
@@ -269,7 +271,7 @@ function App() {
   }
   async function submitCorrection(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || voiceBusy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -604,15 +606,23 @@ function App() {
                 <p>{displayAnimalName(dog.observations)}</p>
               </div>
               <div className="placement">
-                <span className="field-label">
-                  <span>02</span> Placement history
-                </span>
+                <div className="narrated-label">
+                  <span className="field-label">
+                    <span>02</span> Placement history
+                  </span>
+                  <Narration
+                    key={`${selected}-${mode}-story`}
+                    label={`${dog.name} story${mode === "preview" ? " (preview)" : ""}`}
+                    text={displayAnimalName(dog.story)}
+                    disabled={mode === "live" && !liveDog}
+                  />
+                </div>
                 <p>{displayAnimalName(dog.story)}</p>
                 <label className="current-location">
                   <span className="field-label">Current Location</span>
                   <input
                     type="text"
-                    placeholder="Kennel 4"
+                    placeholder="e.g. Kennel 4"
                     maxLength={100}
                     value={location}
                     disabled={busy}
@@ -831,7 +841,32 @@ function App() {
                             );
                             return (
                               <section className="finding-group" key={field}>
-                                <h5>{label}</h5>
+                                <h5
+                                  className={
+                                    field === "next_steps"
+                                      ? "narrated-label"
+                                      : undefined
+                                  }
+                                >
+                                  {label}
+                                  {field === "next_steps" &&
+                                    mode === "live" &&
+                                    result.next_steps.length > 0 && (
+                                      <Narration
+                                        label={`${dog.name} recommendations ${on ? "with" : "without"} memory`}
+                                        text={result.next_steps
+                                          .map((item) =>
+                                            displayAssessmentText(
+                                              item,
+                                              result.recalled_cases.map(
+                                                (e) => e.source_id,
+                                              ),
+                                            ),
+                                          )
+                                          .join("\n")}
+                                      />
+                                    )}
+                                </h5>
                                 {items.length ? (
                                   <ul>
                                     {items.map((text, i) => (
@@ -1140,7 +1175,7 @@ function App() {
                   <label>
                     Animal
                     <select
-                      disabled={busy}
+                      disabled={busy || voiceBusy}
                       value={form.dog_id}
                       onChange={(e) =>
                         setForm({ ...form, dog_id: e.target.value })
@@ -1163,6 +1198,23 @@ function App() {
                       )?.observations ?? "Observation unavailable."}
                     </p>
                   </div>
+                  <VoiceInput
+                    key={form.dog_id}
+                    disabled={busy}
+                    preview={mode === "preview"}
+                    onBusyChange={setVoiceBusy}
+                    onTranscript={(transcript) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        correction_text: [
+                          previous.correction_text.trimEnd(),
+                          transcript,
+                        ]
+                          .filter(Boolean)
+                          .join("\n\n"),
+                      }))
+                    }
+                  />
                   <label>
                     What should the agent know?
                     <textarea
@@ -1186,7 +1238,10 @@ function App() {
                       backend confirmation.
                     </p>
                   )}
-                  <button className="primary-button" disabled={busy}>
+                  <button
+                    className="primary-button"
+                    disabled={busy || voiceBusy}
+                  >
                     {busy
                       ? mode === "live"
                         ? `Saving to memory · ${elapsedSeconds}s`

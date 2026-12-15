@@ -170,3 +170,63 @@ Tests verify identical locations in both comparison bodies, arbitrary free-text 
 ### Display name
 
 Sophie is the frontend display name for backend dog ID `sora`. Presentation labels and assessment prose apply that alias without mutating API data or request identifiers. Source identifiers, quoted historical lessons and relevance, correction evidence and raw checkpoint evidence remain verbatim, including any historical use of Sora. The interface labels histories as fictional and portraits as illustrative; name-use permission is marked unconfirmed until permission is actually obtained.
+
+## Voice to Memory and narration
+
+Voice work is isolated on `feature/voice-ai`, based on integrated `main` commit `cc41216`. The verified submission branch and `main` are not merged or changed.
+
+In the human correction modal, switch to Live API and choose **Record correction**. Browser MediaRecorder captures up to 60 seconds. Stop sends the recording to the local backend, which uses Deepgram **Nova-3**. Microphone tracks are stopped before transcription processing. Closing or canceling the modal also stops recording and aborts pending client requests. Late permission grants are released. Transcriptions append to existing manual text, remain editable, and are **never saved automatically**. Only the existing explicitly submitted `/corrections` request can save approved text to Cognee. Manual typing remains available when permissions, browser support, or a voice service fails.
+
+The speaker controls narrate the visible case story (preview stories are labeled preview) and, in live mode, the actual `next_steps` returned by an assessment. They do not invent or rewrite recommendations. Playback supports pause, resume, stop, and replay. Only one narration plays at once. Switching cases or changing assessment text stops and releases old audio. The waveform is an animated activity indicator, not a measured sound-level display; reduced-motion preferences disable animation.
+
+### Backend-only configuration
+
+Configure these only in `~/Workspace/second-chance-backend/.env`, which is ignored by Git. Never use `VITE_` prefixes, paste credentials into chat, or place them in frontend files:
+
+- `DEEPGRAM_API_KEY`
+- `ELEVENLABS_API_KEY`
+- `ELEVENLABS_VOICE_ID`
+- `ELEVENLABS_MODEL_ID`
+
+The backend uses the configured ElevenLabs voice and model without substituting defaults. `voice.py` has no dependency on Cognee or the memory writer. No SDK dependencies were added; the backend uses existing `httpx`, FastAPI and python-dotenv.
+
+- `POST /transcribe`: raw browser audio with its real MIME type; returns `{ "transcript": "..." }`. Maximum 10 MiB. Empty audio, unsupported MIME types and unrecognized speech have explicit errors.
+- `POST /narrate`: `{ "text": "the visible story or returned recommendations" }`; returns MP3 audio. Text is limited to 5,000 characters. Audio URLs exist only in browser memory and are revoked on cleanup.
+- Both provider calls and browser requests allow 120 seconds. Provider auth headers and raw error bodies are never returned to the browser.
+
+### Run or restart the actual application
+
+Use separate terminals. These commands stop only listeners on the application's ports before restarting:
+
+```sh
+cd ~/Workspace/second-chance-backend
+for voice_pid in $(lsof -tiTCP:8000 -sTCP:LISTEN); do kill -TERM "$voice_pid"; done
+sleep 1
+.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+```sh
+cd ~/Workspace/second-chance
+for voice_pid in $(lsof -tiTCP:3000 -sTCP:LISTEN); do kill -TERM "$voice_pid"; done
+sleep 1
+npm run dev
+```
+
+Use `http://localhost:3000` so the browser has a secure localhost context for microphone access. The API remains `http://127.0.0.1:8000`. Do not run `reset.sh` or reload shelter memory to start voice services.
+
+### Verification
+
+```sh
+cd ~/Workspace/second-chance
+npx playwright test
+npm run build
+```
+
+```sh
+cd ~/Workspace/second-chance-backend
+.venv/bin/python -m pytest -q test_api.py test_voice.py
+```
+
+Automated recording tests use explicitly controlled browser/provider doubles to verify resource cleanup, permission errors, editing, no auto-save, cancellation and playback controls. Real provider verification separately returned ElevenLabs MP3 audio using the configured voice/model, then transcribed that audio through real Deepgram Nova-3. The shelter memory count stayed at seven before and after. Real browser MP3 decoding, pause, resume and stop were verified for stories and fresh backend-returned assessment recommendations. Narration matches the returned recommendation text with only the existing Sora-to-Sophie display alias applied. This provider round-trip is not a physical-microphone speech test; that check requires the user to speak into the microphone and confirm the editable transcription. No verification recording was submitted as a correction.
+
+Official provider references: [Deepgram prerecorded audio](https://developers.deepgram.com/docs/pre-recorded-audio), [ElevenLabs create speech](https://elevenlabs.io/docs/api-reference/text-to-speech/convert).
