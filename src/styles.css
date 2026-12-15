@@ -322,14 +322,11 @@ h1 {
   width: 70px;
   height: 83px;
   object-fit: cover;
-  filter: grayscale(1);
-  transition:
-    filter 0.3s,
-    transform 0.3s;
+  object-position: left center;
+  transition: transform 0.25s ease;
 }
-.dog-card:hover img,
-.dog-card.selected img {
-  filter: grayscale(0.25);
+.dog-card:hover img {
+  transform: scale(1.025);
 }
 .dog-card:hover:not(.selected) {
   background: #e8e4da;
@@ -444,11 +441,11 @@ h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(1);
-  transition: transform 0.6s;
+  object-position: left center;
+  transition: transform 0.25s ease;
 }
 .portrait:hover img {
-  transform: scale(1.035);
+  transform: scale(1.025);
 }
 .portrait > span {
   position: absolute;
@@ -926,7 +923,7 @@ h1 {
   width: 35px;
   height: 39px;
   object-fit: cover;
-  filter: grayscale(1);
+  object-position: left center;
 }
 .knowledge-link > span:nth-of-type(1) {
   font-size: 17px;
@@ -2492,5 +2489,34 @@ h1 {
   }
   .location-evidence {
     padding-left: 9px;
+  }
+}
+.case-disclosure {
+  display: block;
+  max-width: 680px;
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.knowledge-link img {
+  transition: transform 0.25s ease;
+}
+.evidence-entry summary:hover .knowledge-link img {
+  transform: scale(1.025);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dog-card:hover img,
+  .portrait:hover img,
+  .evidence-entry summary:hover .knowledge-link img {
+    transform: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .dog-card img,
+  .presenting .dog-card img {
+    object-position: left center;
   }
 }

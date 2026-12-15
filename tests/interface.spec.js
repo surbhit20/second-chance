@@ -101,7 +101,7 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
     path: "artifacts/desktop-assessed.png",
     fullPage: true,
   });
-  for (const name of ["Tofu", "Dunkin", "Leo", "Sora"]) {
+  for (const name of ["Tofu", "Dunkin", "Leo", "Sophie"]) {
     await page
       .getByRole("button", { name: new RegExp(`Case .*${name}`) })
       .click();
@@ -172,9 +172,9 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator(".memory-connection")).toHaveCount(0);
   await page.getByLabel("Data source").selectOption("live");
-  await expect(page.getByText("Live Sora story.")).toBeVisible();
+  await expect(page.getByText("Live Sophie story.")).toBeVisible();
   await expect(
-    page.locator(".observation").getByText("Live Sora observations."),
+    page.locator(".observation").getByText("Live Sophie observations."),
   ).toBeVisible();
   await expect(page.getByText(/Case 04 \/ Backend record/)).toBeVisible();
   await page
@@ -398,7 +398,7 @@ test("presentation, keyboard navigation, memory switch and reduced motion", asyn
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator(".identity h2")).toContainText("Sora");
+  await expect(page.locator(".identity h2")).toContainText("Sophie");
   await page.getByRole("button", { name: "Present", exact: true }).click();
   await expect(page.locator(".app-shell")).toHaveClass(/presenting/);
   await page.keyboard.press("ArrowLeft");
@@ -408,7 +408,7 @@ test("presentation, keyboard navigation, memory switch and reduced motion", asyn
   await page.keyboard.press("Escape");
   await expect(page.locator(".app-shell")).not.toHaveClass(/presenting/);
   await page.keyboard.press("4");
-  await expect(page.locator(".identity h2")).toContainText("Sora");
+  await expect(page.locator(".identity h2")).toContainText("Sophie");
   await page.getByRole("switch", { name: "Persistent memory" }).click();
   await expect(page.getByRole("switch")).toHaveAttribute(
     "aria-checked",
@@ -646,7 +646,7 @@ test("location is snapshotted identically for sequential comparison, single runs
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Case 03: Leo" }).click();
   await expect(input).toHaveValue("");
-  await page.getByRole("button", { name: "Case 04: Sora" }).click();
+  await page.getByRole("button", { name: "Case 04: Sophie" }).click();
   await expect(input).toHaveValue("Courtyard / East wing — Room 12");
   await input.fill("");
   await page.getByRole("button", { name: "Run memory OFF only" }).click();
@@ -743,4 +743,154 @@ test("only actual returned sources mentioning the entered location receive promi
     .getByRole("button", { name: "Run assessment", exact: true })
     .click();
   await expect(page.locator(".location-source")).toHaveCount(0);
+});
+
+test("Sophie is a display alias only; sora requests, IDs and historical evidence stay verbatim", async ({
+  page,
+}) => {
+  const calls = [];
+  const sourceId = "Sora-SOURCE-001";
+  const evidence = "Historical record: Sora, quoted verbatim.";
+  await page.route("http://127.0.0.1:8000/**", async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname,
+      body = req.postDataJSON();
+    calls.push({ path, body });
+    const data =
+      path === "/dogs"
+        ? liveDogs
+        : path === "/assess"
+          ? {
+              ...backendAssessment(body.use_memory),
+              summary: `Sora assessment references ${sourceId}.`,
+              risks: ["Sora needs human review."],
+              next_steps: ["Review Sora with the shelter team."],
+              recalled_cases: body.use_memory
+                ? [
+                    {
+                      dog: "Sora",
+                      source_id: sourceId,
+                      lesson: evidence,
+                      why_relevant: "Sora historical relevance.",
+                    },
+                  ]
+                : [],
+            }
+          : path === "/why"
+            ? {
+                ...checkpointReply,
+                answer: "Sora design answer.",
+                source_id: sourceId,
+                evidence,
+              }
+            : { status: "ok", memory_count: 1 };
+    await route.fulfill({ json: data });
+  });
+  await page.goto("/");
+  await expect(page.locator(".identity h2")).toContainText("Sophie");
+  await expect(
+    page.getByRole("button", { name: "Case 04: Sophie" }),
+  ).toBeVisible();
+  await expect(page.locator(".case-disclosure")).toContainText(
+    "Name-use permission has not been confirmed",
+  );
+  await page.getByLabel("Data source").selectOption("live");
+  await expect(page.locator(".identity h2")).toContainText("Sophie");
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(page.locator(".assessment-summary").last()).toHaveText(
+    `Sophie assessment references ${sourceId}.`,
+  );
+  await expect(page.locator(".assessment-summary").first()).toHaveText(
+    `Sophie assessment references ${sourceId}.`,
+  );
+  expect(
+    calls.filter((c) => c.path === "/assess").map((c) => c.body.dog_id),
+  ).toEqual(["sora", "sora"]);
+  await expect(page.locator(".future").last()).toContainText(
+    "Sophie needs human review.",
+  );
+  await expect(page.locator(".future").last()).toContainText(
+    "Review Sophie with the shelter team.",
+  );
+  await page.locator(".evidence-entry summary").click();
+  await expect(page.locator(".evidence-entry summary")).toContainText("Sophie");
+  await expect(page.locator(".evidence-body")).toContainText(sourceId);
+  await expect(page.locator(".evidence-body")).toContainText(evidence);
+  await expect(page.locator(".evidence-body")).toContainText(
+    "Sora historical relevance.",
+  );
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await expect(page.locator(".identity h2")).toContainText("Sophie");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Why were you built this way?" })
+    .click();
+  await expect(page.locator(".checkpoint-answer")).toHaveText(
+    "Sophie design answer.",
+  );
+  await page.locator(".checkpoint-evidence summary").click();
+  await expect(page.locator(".checkpoint-evidence pre")).toHaveText(evidence);
+  await expect(page.getByRole("dialog")).toContainText(sourceId);
+});
+
+test("illustrated WebP portraits replace every identity image and respect reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const files = ["tofu", "dunkin", "leo", "sophie"];
+  for (let index = 0; index < files.length; index++) {
+    const image = page.locator(".dog-card img").nth(index);
+    await expect(image).toHaveAttribute("src", `/dogs/${files[index]}.webp`);
+    await expect
+      .poll(() => image.evaluate((el) => el.complete && el.naturalWidth > 0))
+      .toBe(true);
+  }
+  await expect(page.locator(".dog-card-info>span")).toHaveCount(0);
+  await expect(page.locator(".portrait img")).toHaveAttribute(
+    "src",
+    "/dogs/sophie.webp",
+  );
+  await expect(page.locator(".case-disclosure")).toContainText(
+    "All case histories and illustrations are fictional and do not describe the actual pets.",
+  );
+  await page.getByRole("button", { name: "Case 03: Leo" }).click();
+  await expect(page.locator(".portrait img")).toHaveAttribute(
+    "src",
+    "/dogs/leo.webp",
+  );
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await expect(page.locator(".portrait img")).toHaveAttribute(
+    "src",
+    "/dogs/leo.webp",
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Case 04: Sophie" }).click();
+  await page
+    .getByRole("button", { name: "Run assessment", exact: true })
+    .click();
+  await expect(page.locator(".knowledge-link img").first()).toHaveAttribute(
+    "src",
+    "/dogs/leo.webp",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".portrait").hover();
+  expect(
+    await page
+      .locator(".portrait img")
+      .evaluate((el) => getComputedStyle(el).transform),
+  ).toBe("none");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".portrait img")).toHaveAttribute(
+    "src",
+    "/dogs/sophie.webp",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
