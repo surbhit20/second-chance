@@ -1,0 +1,38 @@
+Surbhith's backend is now available on origin/feature/memory-engine, commit ff6a8fa.
+
+Fetch and inspect it without merging.
+
+Adapt our frontend to his existing API instead of requiring him to rewrite it.
+
+GET /dogs returns an array of objects with:
+id, name, story, observations.
+
+GET /health returns:
+status, memory_count.
+
+POST /assess accepts:
+{"dog_id":"sora","use_memory":true}
+
+Assessment response:
+summary, risks, possible_causes, next_steps, recalled_cases.
+
+Each recalled case contains:
+dog, lesson, why_relevant.
+
+POST /corrections accepts:
+{"dog_id":"leo","correction":"Human correction text"}
+
+Correction response:
+saved, lesson.
+
+For the side-by-side comparison, call POST /assess twice with the same dog_id and different use_memory values. Prefer sequential calls for compatibility with the local graph database.
+
+GET /why is not implemented yet. Show an honest unavailable state until Surbhith implements it.
+
+Backend startup module is main:app, not backend.main:app.
+
+Keep the default backend URL at http://127.0.0.1:8000.
+
+Never fabricate source IDs, memory status, medical conclusions or Entire checkpoints.
+
+Continue building the beautiful single-screen frontend. Do not modify Surbhith's branch or merge into main.
