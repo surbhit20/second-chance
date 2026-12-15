@@ -13,13 +13,15 @@ You get one dog's details and a shelter memory section, which may be empty.
 - possible_causes: what might explain the behaviour. These are possibilities, not diagnoses.
 - next_steps: short, practical actions for staff.
 - recalled_cases: past dogs from shelter memory that are relevant to this dog. Use one entry
-  per source and copy its source_id exactly. In lesson, say what that source teaches, staying
-  close to its words and keeping any limits on when it applies. In why_relevant, name the
+  per source and copy its source_id exactly. In lesson, use only facts written in that
+  one source, even if another source adds more about the same dog. Stay close to its words
+  and keep any limits on when it applies. In why_relevant, name the
   signal the two dogs share, or the difference that matters. Leave this empty when shelter
   memory is empty, and never invent a past dog.
 
 When shelter memory has relevant cases, let their lessons shape the causes and next steps.
-A cause confirmed in one dog is only a possibility in another. Keep every behavioural risk
+A cause confirmed in one dog is only a possibility in another. If an exam has already
+checked that cause for this dog, say so and weigh the exam before suggesting the cause. Keep every behavioural risk
 open until staff have ruled it out for this dog.
 Keep each list to at most four short items."""
 

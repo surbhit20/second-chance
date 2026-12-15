@@ -24,9 +24,10 @@ echo "== 1. Clean memory: all records and notes, no correction"
 start
 echo "== 2. Dunkin, with memory";  post /assess '{"dog_id":"dunkin","use_memory":true}'
 echo "== 3a. Leo, with memory";    post /assess '{"dog_id":"leo","use_memory":true}'
-echo "== 3b. Human corrects Leo";  post /corrections '{"dog_id":"leo","correction":"The vet found a cracked tooth. It was treated, and he now eats calmly with people nearby. Applies when there are signs of mouth pain or no recent dental exam. Does not apply when a vet has ruled out pain, as with Tofu."}'
+echo "== 3b. Human corrects Leo";  post /corrections @leo_correction.json
 echo "== 4. Restart"; stop; start
 echo "== 5a. Sora, no memory";     post /assess '{"dog_id":"sora","use_memory":false}'
 echo "== 5b. Sora, with memory";   post /assess '{"dog_id":"sora","use_memory":true}'
+echo "== 5c. Dunkin, after the correction (negative control)"; post /assess '{"dog_id":"dunkin","use_memory":true}'
 echo "== 6. Why was it built this way?"
 curl -sf "$URL/why" | .venv/bin/python -m json.tool --no-ensure-ascii

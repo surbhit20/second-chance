@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Does Leo's correction reach Sora after a restart? Uses its own storage, never .cognee.
+# Does Leo's correction reach Sora after a restart, without misleading Dunkin? Uses its own storage, never .cognee.
 # PASS needs the correction, with its source ID, in the evidence given to the agent.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,8 +16,8 @@ echo "== Process A: store Leo's correction through the API"
 .venv/bin/uvicorn main:app --port $PORT >/dev/null 2>&1 & PID=$!
 echo "pid $PID"
 curl -sf --retry 60 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$PORT/health"; echo
-curl -sf -H 'Content-Type: application/json' "http://127.0.0.1:$PORT/corrections" -d '{"dog_id":"leo","correction":"The vet found a cracked tooth. It was treated, and he now eats calmly with people nearby. Applies when there are signs of mouth pain or no recent dental exam. Does not apply when a vet has ruled out pain, as with Tofu."}' | tee "$SHELTER_STORAGE/correction.json"; echo
+curl -sf -H 'Content-Type: application/json' "http://127.0.0.1:$PORT/corrections" -d @leo_correction.json | tee "$SHELTER_STORAGE/correction.json"; echo
 stop
 
-echo "== Process B: assess Sora"
+echo "== Process B: assess Sora and Dunkin"
 .venv/bin/python hard_test.py "$SHELTER_STORAGE/correction.json" 2>/dev/null

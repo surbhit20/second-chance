@@ -1,29 +1,46 @@
-"""Demo dogs and their source records.
+"""Demo dogs and their source records, as supplied by the team.
 
-PLACEHOLDER WORDING: the notes hold only facts the team has stated so far. Replace the
-`text` values with the original shelter notes, then rebuild the baseline (see README).
+Source 1 is the adoption records (AR), source 2 the veterinary and foster notes (FN).
+Corrections (COR) are never seeded: they are added live through POST /corrections.
 """
 
 SOURCES = [
-    {"id": "record:tofu", "dog": "Tofu", "kind": "Adoption record",
-     "text": "Adopted by a family with a toddler and later returned after guarding food "
-             "around the toddler."},
-    {"id": "note:tofu-vet", "dog": "Tofu", "kind": "Vet note",
-     "text": "Vet exam ruled out pain as the cause of the food guarding."},
-    {"id": "record:dunkin", "dog": "Dunkin", "kind": "Adoption record",
-     "text": "Waiting for adoption. A family with a toddler is interested."},
-    {"id": "note:dunkin-foster", "dog": "Dunkin", "kind": "Foster note",
-     "text": "Stiffens over the bowl and growls when a child comes near during meals."},
-    {"id": "note:dunkin-vet", "dog": "Dunkin", "kind": "Vet note",
-     "text": "Dental exam was normal."},
-    {"id": "record:leo", "dog": "Leo", "kind": "Adoption record",
-     "text": "Waiting for adoption."},
-    {"id": "note:leo-foster", "dog": "Leo", "kind": "Foster note",
-     "text": "Growls while eating and has difficulty chewing."},
-    {"id": "record:sora", "dog": "Sora", "kind": "Adoption record",
-     "text": "Waiting for adoption."},
-    {"id": "note:sora-foster", "dog": "Sora", "kind": "Foster note",
-     "text": "Growls while eating and shows discomfort when eating kibble."},
+    {
+        "id": "AR-001", "dog": "Tofu", "kind": "Returned adoption",
+        "story": "Placed: October 3. Returned: October 19. Home: Two adults and a 2-year-old.",
+        "observations": "Tofu stiffened and growled when the toddler reached toward his food "
+        "bowl. No bite occurred. Circumstances: Fed in the kitchen while the toddler was "
+        "nearby. Vet check after return: Healthy, no pain found. What helped: Meals in a "
+        "separate, closed room. Unknown: Behavior around older children.",
+    },
+    {
+        "id": "AR-002", "dog": "Dunkin", "kind": "Placement request",
+        "story": "Proposed home: Two parents and a 3-year-old. "
+        "Family's question: Is he ready to come home this weekend?",
+    },
+    {
+        "id": "AR-003", "dog": "Leo", "kind": "Placement request",
+        "story": "Proposed home: A couple with a 4-year-old.",
+    },
+    {
+        "id": "AR-004", "dog": "Sora", "kind": "Placement request",
+        "story": "Proposed home: One adult and a 5-year-old who visits on weekends.",
+    },
+    {
+        "id": "FN-001", "dog": "Dunkin", "kind": "Veterinary and foster note",
+        "observations": "Gets tense at mealtimes and eats faster when anyone walks past. "
+        "Relaxed during the rest of the day. Vet examination: Healthy, teeth normal.",
+    },
+    {
+        "id": "FN-002", "dog": "Leo", "kind": "Veterinary and foster note",
+        "observations": "Growled once during dinner this week. "
+        "Drops dry food and chews on one side.",
+    },
+    {
+        "id": "FN-003", "dog": "Sora", "kind": "Veterinary and foster note",
+        "observations": "New this week: Grumbles when eating kibble but is comfortable eating "
+        "soft food. No dental examination on file.",
+    },
 ]
 
 
@@ -32,10 +49,8 @@ def _dog(name: str) -> dict:
     return {
         "id": name.lower(),
         "name": name,
-        "story": next(s["text"] for s in own if s["kind"] == "Adoption record"),
-        "observations": " ".join(
-            f"{s['kind']}: {s['text']}" for s in own if s["kind"] != "Adoption record"
-        ),
+        "story": " ".join(s["story"] for s in own if "story" in s),
+        "observations": " ".join(s["observations"] for s in own if "observations" in s),
     }
 
 

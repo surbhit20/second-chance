@@ -1,4 +1,4 @@
-from uuid import uuid4
+import asyncio
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +7,9 @@ from pydantic import BaseModel, Field
 import agent
 import memory
 import why
-from dogs import DOGS, DOGS_BY_ID
+from dogs import DOGS, DOGS_BY_ID, SOURCES
+
+correction_lock = asyncio.Lock()
 
 app = FastAPI(title="Second Chance")
 app.add_middleware(
@@ -79,18 +81,21 @@ async def assess(request: AssessRequest):
 async def correct(request: CorrectionRequest):
     dog = find_dog(request.dog_id)
     lesson = await agent.write_lesson(dog, request.correction)
-    source_id = f"correction:{request.dog_id}-{uuid4().hex[:8]}"
-    await memory.remember_sources(
-        [
-            {
-                "id": source_id,
-                "dog": dog["name"],
-                "kind": "Human correction",
-                "text": f"{dog['observations']}\nCorrection: {request.correction}\n"
-                f"Lesson: {lesson}",
-            }
-        ]
-    )
+    # One at a time, so two corrections never get the same number.
+    async with correction_lock:
+        number = await memory.count_documents() - len(SOURCES) + 1
+        source_id = f"COR-{number:03d}"
+        await memory.remember_sources(
+            [
+                {
+                    "id": source_id,
+                    "dog": dog["name"],
+                    "kind": "Human correction",
+                    "observations": dog["observations"],
+                    "correction": f"Correction: {request.correction}\nLesson: {lesson}",
+                }
+            ]
+        )
     return {"saved": True, "lesson": lesson, "source_id": source_id}
 
 

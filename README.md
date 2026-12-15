@@ -39,5 +39,5 @@ Stop the API first: the graph database allows one process at a time.
 
 - `./reset.sh` restores the clean demo memory, without Leo's correction.
 - `./demo.sh` runs the full demo, including a restart, then resets.
-- `./hard_test.sh` checks, in separate storage, that Leo's correction reaches Sora.
+- `./hard_test.sh` checks, in separate storage, that Leo's correction reaches Sora but does not mislead Dunkin.
 - `.venv/bin/python -m pytest -q test_api.py` runs fast contract tests with no API calls.

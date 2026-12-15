@@ -6,12 +6,13 @@ from fastapi.testclient import TestClient
 import agent
 import main
 import memory
+from dogs import SOURCES
 
 CORRECTION = {
-    "source_id": "correction:leo-1",
+    "source_id": "COR-001",
     "dog": "Leo",
     "score": 0.4,
-    "text": "Source ID: correction:leo-1\nDog: Leo\nLesson: Check for dental pain.",
+    "text": "Source ID: COR-001\nDog: Leo\nLesson: Check for dental pain.",
 }
 
 
@@ -29,20 +30,24 @@ def api(monkeypatch):
         return agent.Assessment(
             summary="s", risks=["r"], possible_causes=["c"], next_steps=["n"],
             recalled_cases=[
-                {"dog": "Leo", "source_id": "correction:leo-1", **case},
-                {"dog": "Leo", "source_id": "correction:invented", **case},
-                {"dog": "Tofu", "source_id": "correction:leo-1", **case},
+                {"dog": "Leo", "source_id": "COR-001", **case},
+                {"dog": "Leo", "source_id": "COR-999", **case},
+                {"dog": "Tofu", "source_id": "COR-001", **case},
             ],
         )
 
     async def recall(query, dog):
-        return [CORRECTION], ["correction:leo-1 --[confirmed_cause]--> cracked tooth"]
+        return [CORRECTION], ["COR-001 --[confirmed_cause]--> cracked tooth"]
+
+    async def count(dataset_name=None):
+        return len(SOURCES)
 
     async def save(sources, self_improvement=False):
         calls["saved"] += sources
 
     monkeypatch.setattr(agent, "_ask", ask)
     monkeypatch.setattr(memory, "recall", recall)
+    monkeypatch.setattr(memory, "count_documents", count)
     monkeypatch.setattr(memory, "remember_sources", save)
     return TestClient(main.app), calls
 
@@ -64,7 +69,7 @@ def test_only_memory_differs_between_the_two_sora_runs(api):
     assert "(empty)" in text_a and "cracked tooth" in text_b
     assert without["recalled_cases"] == []
     # Cases that do not trace to a recalled source are dropped.
-    assert [c["source_id"] for c in with_memory["recalled_cases"]] == ["correction:leo-1"]
+    assert [c["source_id"] for c in with_memory["recalled_cases"]] == ["COR-001"]
 
 
 def test_correction_is_saved_with_its_lesson(api):
@@ -73,16 +78,23 @@ def test_correction_is_saved_with_its_lesson(api):
     reply = client.post("/corrections", json=body).json()
     assert reply["saved"] is True
     assert reply["lesson"] == "Check for dental pain."
-    assert reply["source_id"].startswith("correction:leo-")
-    assert calls["saved"][0]["id"] == reply["source_id"]
-    assert "It was a cracked tooth." in calls["saved"][0]["text"]
+    assert reply["source_id"] == calls["saved"][0]["id"] == "COR-001"
+    assert "It was a cracked tooth." in memory.to_document(calls["saved"][0])
 
 
 def test_original_observations_are_preserved(api):
     notes = {d["id"]: d["observations"] for d in api[0].get("/dogs").json()}
-    assert "difficulty chewing" in notes["leo"]
-    assert "kibble" in notes["sora"]
-    assert "Dental exam was normal" in notes["dunkin"]
+    assert "chews on one side" in notes["leo"]
+    assert "comfortable eating soft food" in notes["sora"]
+    assert "teeth normal" in notes["dunkin"]
+    assert "no pain found" in notes["tofu"]
+
+
+def test_corrections_are_not_seeded():
+    assert [s["id"] for s in SOURCES] == [
+        "AR-001", "AR-002", "AR-003", "AR-004", "FN-001", "FN-002", "FN-003"
+    ]
+    assert not any("cracked" in memory.to_document(s) for s in SOURCES)
 
 
 def test_why_returns_the_checkpoint(api, monkeypatch):

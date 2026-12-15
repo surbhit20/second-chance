@@ -2,7 +2,7 @@
 
 Every adoption record, foster or vet note, and human correction is stored as its own
 document with a source ID. Sources that report the same signal share one Signal node:
-    note:sora-foster -> "discomfort while eating" <- correction:leo-... -> cracked tooth
+    FN-003 (Sora) -> "discomfort while eating" <- COR-001 (Leo) -> cracked tooth
 
 Commands (stop the API first: the graph database allows one process at a time):
     python memory.py load              load all records and notes, plus the Entire checkpoint
@@ -31,7 +31,7 @@ if os.environ.get("SHELTER_STORAGE"):
     cognee.config.data_root_directory(str(_root / "data"))
 
 DATASET = "shelter_cases"
-TOP_K = 5
+TOP_K = 4
 
 
 class Signal(DataPoint):
@@ -73,15 +73,14 @@ EXTRACTION_PROMPT = """Extract the one source document below.
   "tension around children", "discomfort while eating".
 - confirmed_cause: only causes the text says were found or confirmed for that dog.
 - ruled_out_cause: only causes the text says were ruled out for that dog.
-- led_to: what happened to the adoption, if stated.
+- led_to: how a completed adoption ended, if stated. Empty for placement requests.
 Leave a list empty when the text does not state it. Never add facts."""
 
 
 def to_document(source: dict) -> str:
-    return (
-        f"Source ID: {source['id']}\nDog: {source['dog']}\n"
-        f"Type: {source['kind']}\n{source['text']}"
-    )
+    parts = [f"Source ID: {source['id']}", f"Dog: {source['dog']}", f"Type: {source['kind']}"]
+    parts += [source[key] for key in ("story", "observations", "correction") if key in source]
+    return "\n".join(parts)
 
 
 async def remember_sources(sources: list[dict], self_improvement: bool = False) -> None:
@@ -140,7 +139,7 @@ async def rank_sources(query: str) -> list[dict]:
 
 
 async def recall_links(query: str) -> list[str]:
-    """Graph links near the query, such as 'note:x --[reports_signal]--> y'."""
+    """Graph links near the query, such as 'FN-002 --[reports_signal]--> y'."""
     context = _unwrap(
         await cognee.search(
             query,
