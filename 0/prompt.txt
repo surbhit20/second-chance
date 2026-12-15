@@ -1,0 +1,39 @@
+cd ~/Workspace/second-chance
+codex resume --last
+
+---
+
+Surbhith has pushed an updated backend at commit 987321d on origin/feature/memory-engine.
+
+Fetch and inspect the latest backend without merging.
+
+Update our frontend to support the new API contract.
+
+The existing endpoints remain compatible, with these additions:
+
+POST /assess:
+Each recalled_cases entry now includes source_id alongside dog, lesson and why_relevant.
+
+POST /corrections:
+Returns saved, lesson and source_id.
+
+GET /why:
+Now implemented. Returns question, answer, source_id, checkpoint_id, commit and evidence.
+
+Implement the real /why interaction and display the genuine checkpoint evidence.
+
+Display actual source IDs in memory connections, correction receipts and evidence panels.
+
+Support multiple recalled sources from the same animal.
+
+Update tests for the new API contract.
+
+Preserve the existing visual design. No further redesign.
+
+Run the production build and frontend tests.
+
+Commit the integration changes, verify the Entire checkpoint and review transcripts before pushing.
+
+Do not merge into main or modify the backend branch.
+
+Report remaining live integration blockers.
