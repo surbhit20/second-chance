@@ -24,14 +24,21 @@ A cause confirmed in one dog is only a possibility in another. If an exam has al
 checked that cause for this dog, say so and weigh the exam before suggesting the cause. Keep every behavioural risk
 open until staff have ruled it out for this dog. If a recalled case involved a hazard in a
 place or piece of equipment this dog now uses, and no record says it was fixed, tell staff to
-inspect it and find out whether it was fixed.
+inspect it and find out whether it was fixed. A hazard in one place says nothing about another.
 Keep each list to at most four short items."""
 
 LESSON_PROMPT = """A shelter worker corrected an assessment of a dog.
 Write the lesson staff should apply to other dogs, in one or two plain sentences.
 Use only the dog's details and the correction. State the cause the worker confirmed, and
 word it as something to check in similar dogs, not as a diagnosis for them. Keep every limit
-the worker gave on when the lesson applies and when it does not."""
+the worker gave on when the lesson applies and when it does not.
+
+Keep what is true of one place apart from what applies anywhere:
+- lesson: the general lesson. It must make sense for a dog housed anywhere, so leave out the
+  place and anything wrong with it. Empty if the correction is only about a place.
+- location: only the name of the place, as written, if the correction ties a hazard or
+  incident to one. Otherwise empty.
+- location_hazard: what was wrong there and what it was linked to. Otherwise empty."""
 
 WHY_PROMPT = """Answer a question about how this software was built, in two or three plain
 sentences. Use only the session evidence. If it does not answer the question, say so."""
@@ -54,6 +61,8 @@ class Assessment(BaseModel):
 
 class Lesson(BaseModel):
     lesson: str
+    location: str
+    location_hazard: str
 
 
 class Answer(BaseModel):
@@ -98,9 +107,9 @@ async def assess(dog: dict, evidence: list[dict], links: list[str]) -> Assessmen
     return result
 
 
-async def write_lesson(dog: dict, correction: str) -> str:
+async def write_lesson(dog: dict, correction: str) -> Lesson:
     text = f"Dog details\n{describe(dog)}\n\nCorrection\n{correction}"
-    return (await _ask(LESSON_PROMPT, text, Lesson)).lesson
+    return await _ask(LESSON_PROMPT, text, Lesson)
 
 
 async def explain(question: str, evidence: str) -> str:

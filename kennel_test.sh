@@ -2,6 +2,7 @@
 # Can the agent use something only this shelter knows? Uses its own storage, never .cognee.
 # Leo's incident in Kennel 4 is saved, the API restarts, and Sora is assessed in Kennel 4
 # with and without memory. Both runs are told where Sora is; only memory knows the incident.
+# Sora is then assessed in Kennel 2 and with no location: neither may get the warning.
 set -euo pipefail
 cd "$(dirname "$0")"
 export LOG_LEVEL=ERROR PORT=8133
@@ -26,5 +27,5 @@ post /corrections @kennel_incident.json | tee "$SHELTER_STORAGE/incident.json"
 echo "== Restart"
 stop
 start
-echo "== Assess Sora in Kennel 4"
+echo "== Assess Sora"
 .venv/bin/python kennel_test.py "$URL" "$SHELTER_STORAGE/incident.json"

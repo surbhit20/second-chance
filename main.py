@@ -79,7 +79,7 @@ async def assess(request: AssessRequest):
         query += f" Current location: {request.location}."
     evidence, links = [], []
     if request.use_memory:
-        evidence, links = await memory.recall(query, dog["name"])
+        evidence, links = await memory.recall(query, dog["name"], request.location)
     return await agent.assess(dog, evidence, links)
 
 
@@ -87,6 +87,13 @@ async def assess(request: AssessRequest):
 async def correct(request: CorrectionRequest):
     dog = find_dog(request.dog_id)
     lesson = await agent.write_lesson(dog, request.correction)
+    correction = [f"Correction: {request.correction}", f"Lesson: {lesson.lesson}"]
+    if lesson.location:
+        correction += [
+            f"Location: {lesson.location}",
+            f"Location hazard: {lesson.location_hazard}",
+        ]
+    shown = " ".join(part for part in (lesson.lesson, lesson.location_hazard) if part)
     # One at a time, so two corrections never get the same number.
     async with correction_lock:
         number = await memory.count_documents() - len(SOURCES) + 1
@@ -98,11 +105,12 @@ async def correct(request: CorrectionRequest):
                     "dog": dog["name"],
                     "kind": "Human correction",
                     "observations": dog["observations"],
-                    "correction": f"Correction: {request.correction}\nLesson: {lesson}",
+                    # One line per field, so a line break in the text cannot add a field.
+                    "correction": "\n".join(" ".join(line.split()) for line in correction),
                 }
             ]
         )
-    return {"saved": True, "lesson": lesson, "source_id": source_id}
+    return {"saved": True, "lesson": shown, "source_id": source_id}
 
 
 @app.get("/why", response_model=WhyResponse)

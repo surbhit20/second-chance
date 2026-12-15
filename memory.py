@@ -155,18 +155,51 @@ async def recall_links(query: str) -> list[str]:
     return [link for link in links if any(f"--[{name}]-->" in link for name in RELATIONS)]
 
 
-async def recall(query: str, dog: str) -> tuple[list[dict], list[str]]:
+def same_place(a: str | None, b: str | None) -> bool:
+    """True for the same place name, ignoring case, spaces and punctuation."""
+    a, b = (re.sub(r"[\W_]+", "", name or "").casefold() for name in (a, b))
+    return bool(a) and a == b
+
+
+def without_location(source: dict) -> dict | None:
+    """The part of a source that applies anywhere, or None if it is only about a place."""
+    lesson = _field(source["text"], "Lesson")
+    if not lesson:
+        return None
+    before_correction = source["text"].split("\nCorrection: ")[0]
+    return {**source, "text": f"{before_correction}\nLesson: {lesson}"}
+
+
+async def recall(
+    query: str, dog: str, location: str | None = None
+) -> tuple[list[dict], list[str]]:
     """The best sources for a query and the graph links between them.
 
     The dog's own records and notes are left out: both assessments already get them as dog
     details. Corrections about the dog are kept.
+
+    A hazard tied to a place is passed on only when this dog is in that place. Elsewhere, or
+    when the location is unknown, only the source's general lesson is used. Matching hazards
+    come on top of the TOP_K general sources, so they never push out behavioural lessons.
     """
     if not await count_documents():
         return [], []
-    ranked = await rank_sources(query)
     own = {s["id"] for s in SOURCES if s["dog"] == dog}
-    evidence = [source for source in ranked if source["source_id"] not in own][:TOP_K]
-    ids = {source["source_id"] for source in evidence}
+    general, local, reduced = [], [], set()
+    for source in await rank_sources(query):
+        if source["source_id"] in own:
+            continue
+        place = _field(source["text"], "Location")
+        if not place:
+            general.append(source)
+        elif same_place(place, location):
+            local.append(source)
+        elif trimmed := without_location(source):
+            general.append(trimmed)
+            reduced.add(source["source_id"])
+    evidence = general[:TOP_K] + local[:TOP_K]
+    # Links of a reduced source could still name the hazard, so they are left out too.
+    ids = {source["source_id"] for source in evidence} - reduced
     links = [link for link in await recall_links(query) if link.split(" --[")[0] in ids]
     return evidence, links
 
