@@ -42,12 +42,28 @@ const backendAssessment = (memory) => ({
     ? [
         {
           dog: "Leo",
+          source_id: "TEST-FN-002",
           lesson: "Backend lesson, copied as returned.",
           why_relevant: "Both growl while eating.",
+        },
+        {
+          dog: "Leo",
+          source_id: "TEST-COR-001",
+          lesson: "Second lesson from its own source.",
+          why_relevant: "A separate source returned for the same animal.",
         },
       ]
     : [],
 });
+const checkpointReply = {
+  question: "Backend checkpoint question?",
+  answer: "Backend checkpoint answer.",
+  source_id: "entire:TEST-CHECKPOINT",
+  checkpoint_id: "TEST-CHECKPOINT",
+  commit: "test-commit-from-api",
+  evidence:
+    "Contract-test evidence returned by the API.\nSecond source line, preserved exactly.",
+};
 async function fillCorrection(page) {
   await page.getByRole("button", { name: "Add a human correction" }).click();
   await page
@@ -75,7 +91,7 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   await expect(
     page.getByRole("heading", { name: "Before a label, ask about pain." }),
   ).toBeVisible();
-  await page.locator(".evidence-content summary").click();
+  await page.locator(".evidence-content summary").first().click();
   await expect(
     page.getByText("No source identifier. Illustrative fixture.", {
       exact: true,
@@ -99,7 +115,9 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   await page
     .getByRole("button", { name: "Why were you built this way?" })
     .click();
-  await expect(page.getByText("Checkpoint recall unavailable")).toBeVisible();
+  await expect(
+    page.getByText("Checkpoint recall unavailable in preview"),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("about:blank");
@@ -129,8 +147,13 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
     if (path === "/dogs") return route.fulfill({ json: liveDogs });
     if (path === "/corrections")
       return route.fulfill({
-        json: { saved: true, lesson: "Backend stored lesson." },
+        json: {
+          saved: true,
+          lesson: "Backend stored lesson.",
+          source_id: "TEST-COR-002",
+        },
       });
+    if (path === "/why") return route.fulfill({ json: checkpointReply });
     if (path === "/assess") {
       if (!body.use_memory) {
         pendingBaseline = route;
@@ -187,15 +210,29 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(
     page.getByText("Shared staff review", { exact: true }),
   ).toHaveCount(2);
-  await page.locator(".evidence-content summary").click();
+  await page.locator(".evidence-content summary").first().click();
   await expect(
     page
       .locator(".evidence-body")
       .getByText("Backend lesson, copied as returned."),
   ).toBeVisible();
   await expect(page.getByText("Both growl while eating.")).toBeVisible();
-  await expect(page.locator(".result-meta").first()).toContainText(
-    "Source identifiers are not provided",
+  await expect(page.locator(".result-meta").last()).toContainText(
+    "Source identifiers are shown",
+  );
+  await expect(page.locator(".evidence-entry")).toHaveCount(2);
+  await expect(
+    page.locator(".evidence-entry").nth(0).locator("summary"),
+  ).toContainText("TEST-FN-002");
+  await expect(
+    page.locator(".evidence-entry").nth(1).locator("summary"),
+  ).toContainText("TEST-COR-001");
+  await page.locator(".evidence-entry").nth(1).locator("summary").click();
+  await expect(page.locator(".evidence-entry").nth(1)).toContainText(
+    "Second lesson from its own source.",
+  );
+  await expect(page.locator('[data-case="leo"]')).toContainText(
+    "TEST-FN-002 · TEST-COR-001",
   );
   // This screenshot is explicitly labeled: API replies in this test are simulated.
   await page.evaluate(() => {
@@ -242,6 +279,7 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(page.locator(".saved-entry")).toContainText(
     "Backend stored lesson.",
   );
+  await expect(page.locator(".saved-entry")).toContainText("TEST-COR-002");
   expect(calls.find((c) => c.path === "/corrections").body).toEqual({
     dog_id: "sora",
     correction: "Human-confirmed correction",
@@ -249,8 +287,19 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await page
     .getByRole("button", { name: "Why were you built this way?" })
     .click();
-  await expect(page.getByText("Checkpoint recall unavailable")).toBeVisible();
-  expect(calls.some((c) => c.path === "/why")).toBe(false);
+  await expect(page.getByRole("dialog")).toContainText(checkpointReply.answer);
+  await expect(page.getByRole("dialog")).toContainText(
+    checkpointReply.checkpoint_id,
+  );
+  await expect(page.getByRole("dialog")).toContainText(checkpointReply.commit);
+  await page
+    .getByRole("dialog")
+    .locator(".checkpoint-evidence summary")
+    .click();
+  await expect(page.getByRole("dialog").locator("pre")).toHaveText(
+    checkpointReply.evidence,
+  );
+  expect(calls.some((c) => c.path === "/why")).toBe(true);
   await page.keyboard.press("Escape");
   failMemory = true;
   pendingBaseline = null;
@@ -315,7 +364,11 @@ test("slow correction requires saved true and preserves unconfirmed input", asyn
     page.getByRole("button", { name: "Saving to memory · 119s" }),
   ).toBeDisabled();
   await pending.fulfill({
-    json: { saved: true, lesson: "Confirmed backend lesson" },
+    json: {
+      saved: true,
+      lesson: "Confirmed backend lesson",
+      source_id: "TEST-COR-003",
+    },
   });
   await expect(page.getByRole("status")).toContainText(
     "Saved to memory. Lesson: Confirmed backend lesson",
@@ -420,4 +473,79 @@ test("responsive geometry, first screen and mobile controls", async ({
     await page.locator(".evidence-entry summary").click();
     await expect(page.locator(".evidence-body")).toBeVisible();
   }
+});
+
+test("checkpoint recall waits for the API, shows server failures, retries and rejects incomplete evidence", async ({
+  page,
+}) => {
+  let pending;
+  await page.route("http://127.0.0.1:8000/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/why") {
+      pending = route;
+      return;
+    }
+    await route.fulfill({
+      json: path === "/dogs" ? liveDogs : { status: "ok", memory_count: 1 },
+    });
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Why were you built this way?" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Checkpoint recall unavailable in preview",
+  );
+  expect(pending).toBeUndefined();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Data source").selectOption("live");
+  await page
+    .getByRole("button", { name: "Why were you built this way?" })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Retrieving checkpoint evidence",
+  );
+  await expect(page.locator(".checkpoint-record")).toHaveCount(0);
+  await expect.poll(() => Boolean(pending)).toBe(true);
+  await pending.fulfill({
+    status: 503,
+    json: {
+      detail: "The Entire checkpoint is not in memory. Run memory.py load.",
+    },
+  });
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "The Entire checkpoint is not in memory",
+  );
+  pending = null;
+  await page.getByRole("button", { name: "Retry checkpoint recall" }).click();
+  await expect.poll(() => Boolean(pending)).toBe(true);
+  await pending.fulfill({ json: { answer: "Incomplete reply" } });
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "incomplete checkpoint evidence",
+  );
+  await expect(page.locator(".checkpoint-record")).toHaveCount(0);
+  pending = null;
+  await page.getByRole("button", { name: "Retry checkpoint recall" }).click();
+  await expect.poll(() => Boolean(pending)).toBe(true);
+  await pending.fulfill({ json: checkpointReply });
+  for (const field of [
+    "question",
+    "answer",
+    "source_id",
+    "checkpoint_id",
+    "commit",
+  ])
+    await expect(page.getByRole("dialog")).toContainText(
+      checkpointReply[field],
+    );
+  await page.locator(".checkpoint-evidence summary").click();
+  await expect(page.locator(".checkpoint-evidence pre")).toHaveText(
+    checkpointReply.evidence,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page
+      .getByRole("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 });

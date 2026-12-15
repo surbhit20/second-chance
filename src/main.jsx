@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { MemoryConnection } from "./MemoryConnection";
 import { dogs, assessment } from "./fixtures";
-import { request, validateAssessment, API_URL } from "./api";
+import { request, validateAssessment, validateWhy, API_URL } from "./api";
 import "./styles.css";
 
 function App() {
@@ -32,8 +32,10 @@ function App() {
     [liveDogs, setLiveDogs] = useState([]),
     [presentation, setPresentation] = useState(false),
     [differenceOnly, setDifferenceOnly] = useState(false),
-    [savedEntry, setSavedEntry] = useState(null);
+    [savedEntry, setSavedEntry] = useState(null),
+    [why, setWhy] = useState({ status: "idle", data: null, error: "" });
   const boardRef = useRef(null);
+  const whyRequest = useRef(0);
   const modalTrigger = useRef(null);
   const savingRef = useRef(null);
   savingRef.current = savingSince;
@@ -262,6 +264,8 @@ function App() {
           observation: original?.observations ?? "Observation unavailable",
           correction: form.correction_text,
           lesson: savedLesson,
+          source_id:
+            typeof response.source_id === "string" ? response.source_id : "",
         });
         checkHealth();
       }
@@ -282,8 +286,23 @@ function App() {
       setBusy(false);
     }
   }
+  async function loadWhy() {
+    const id = ++whyRequest.current;
+    setWhy({ status: "loading", data: null, error: "" });
+    try {
+      const data = validateWhy(await request("/why"));
+      if (id === whyRequest.current)
+        setWhy({ status: "success", data, error: "" });
+    } catch (error) {
+      if (id === whyRequest.current)
+        setWhy({ status: "error", data: null, error: error.message });
+    }
+  }
   function recall() {
+    ++whyRequest.current;
+    setWhy({ status: "idle", data: null, error: "" });
     openModal("why");
+    if (mode === "live") loadWhy();
   }
   const evidence = results?.with_memory?.recalled_cases || [];
   const recalledSources =
@@ -472,7 +491,23 @@ function App() {
                                 ? "Awaiting adoption"
                                 : "Case available"}
                       </span>
-                      {linked && <small>Recalled for {dog.name} ↗</small>}
+                      {linked && (
+                        <small>
+                          Recalled for {dog.name} ↗
+                          <span className="linked-source-ids">
+                            {evidence
+                              .filter(
+                                (item) =>
+                                  item.dog.toLowerCase() ===
+                                    (record?.name || d.name).toLowerCase() ||
+                                  item.dog === d.id,
+                              )
+                              .map((item) => item.source_id)
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </small>
+                      )}
                     </span>
                     <ArrowUpRight className="case-arrow" size={16} />
                   </button>
@@ -706,6 +741,9 @@ function App() {
                                       ? "Illustrative experience"
                                       : "Experience returned"}{" "}
                                     / {item.dog}
+                                    {item.source_id
+                                      ? ` · ${item.source_id}`
+                                      : ""}
                                   </span>
                                   <p>{item.lesson}</p>
                                   <button
@@ -772,7 +810,7 @@ function App() {
                           <div className="result-meta">
                             {mode === "preview"
                               ? "Preview fixture. No retrieval performed."
-                              : `${result.recalled_cases.length} recalled cases returned. Source identifiers are not provided by this API.`}
+                              : `${result.recalled_cases.length} recalled sources returned. ${result.recalled_cases.some((item) => !item.source_id) ? "Some source identifiers were not provided by the backend." : "Source identifiers are shown with each recalled case."}`}
                           </div>
                           {on && result.recalled_cases.length > 0 && (
                             <button
@@ -845,7 +883,7 @@ function App() {
                     return (
                       <details
                         className="evidence-entry"
-                        key={`${selected}-${i}`}
+                        key={`${selected}-${item.source_id || "preview"}-${i}`}
                       >
                         <summary>
                           <div className="knowledge-link">
@@ -860,7 +898,7 @@ function App() {
                             <span className="recall-label">
                               {mode === "preview"
                                 ? "Illustrative case"
-                                : "Recalled by backend"}
+                                : item.source_id || "Source ID not provided"}
                             </span>
                           </div>
                           <span className="inspect-label">
@@ -936,6 +974,7 @@ function App() {
                   <summary>
                     <Check size={16} />
                     {savedEntry.name} / Correction saved to memory
+                    {savedEntry.source_id ? ` · ${savedEntry.source_id}` : ""}
                     <ChevronDown size={14} />
                   </summary>
                   <div className="evidence-body">
@@ -952,6 +991,10 @@ function App() {
                         Lesson returned by backend
                       </span>
                       <p>{savedEntry.lesson || "No lesson text returned."}</p>
+                      <span className="field-label">Source identifier</span>
+                      <p className="source-identifier">
+                        {savedEntry.source_id || "Not provided by the backend."}
+                      </p>
                       <p className="current-record">
                         Storage confirmed by saved: true. Recall in a later
                         assessment has not been verified.
@@ -1082,13 +1125,69 @@ function App() {
               <>
                 <div className="index-label">Design record</div>
                 <h2 id="modal-title">Checkpoint recall.</h2>
-                <p className="unavailable-label">
-                  Checkpoint recall unavailable
-                </p>
-                <p>
-                  The backend does not implement GET /why yet. No Entire
-                  checkpoint or design recall is available from this interface.
-                </p>
+                {mode === "preview" ? (
+                  <>
+                    <p className="unavailable-label">
+                      Checkpoint recall unavailable in preview
+                    </p>
+                    <p>
+                      Switch to Live API to request the actual checkpoint answer
+                      and evidence. Preview mode does not invent checkpoint
+                      records.
+                    </p>
+                  </>
+                ) : why.status === "loading" ? (
+                  <p role="status" className="why-loading">
+                    <RefreshCw size={15} className="spin" />
+                    Retrieving checkpoint evidence…
+                  </p>
+                ) : why.status === "error" ? (
+                  <>
+                    <div className="error" role="alert">
+                      {why.error}
+                    </div>
+                    <button className="primary-button" onClick={loadWhy}>
+                      Retry checkpoint recall
+                      <RefreshCw size={16} />
+                    </button>
+                  </>
+                ) : why.data ? (
+                  <div className="checkpoint-record">
+                    <span className="field-label">
+                      Question returned by backend
+                    </span>
+                    <h3>{why.data.question}</h3>
+                    <p className="checkpoint-answer">{why.data.answer}</p>
+                    <dl>
+                      <div>
+                        <dt>Source identifier</dt>
+                        <dd>{why.data.source_id}</dd>
+                      </div>
+                      <div>
+                        <dt>Entire checkpoint</dt>
+                        <dd>{why.data.checkpoint_id}</dd>
+                      </div>
+                      <div>
+                        <dt>Commit</dt>
+                        <dd>{why.data.commit}</dd>
+                      </div>
+                    </dl>
+                    <details className="checkpoint-evidence">
+                      <summary>
+                        Inspect checkpoint evidence
+                        <ChevronDown size={15} />
+                      </summary>
+                      <pre>
+                        {why.data.evidence ||
+                          "No evidence text was returned by the backend."}
+                      </pre>
+                    </details>
+                    <p className="form-footnote">
+                      Answer and evidence returned by the live backend. No
+                      checkpoint values have been filled in by the frontend.
+                    </p>
+                  </div>
+                ) : null}
               </>
             )}
           </section>

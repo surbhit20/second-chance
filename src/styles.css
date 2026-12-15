@@ -2333,3 +2333,86 @@ h1 {
     min-height: 32px;
   }
 }
+/* API provenance extends the existing casebook without changing its grid. */
+.source-identifier,
+.linked-source-ids {
+  font-family: "IBM Plex Mono", monospace;
+  overflow-wrap: anywhere;
+}
+.linked-source-ids {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.recall-label {
+  overflow-wrap: anywhere;
+}
+.checkpoint-record {
+  margin-top: 22px;
+}
+.checkpoint-record h3 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  margin: 6px 0 15px;
+}
+.checkpoint-answer {
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.checkpoint-record dl {
+  margin: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.checkpoint-record dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checkpoint-record dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.checkpoint-record dd {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.checkpoint-evidence summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 13px;
+}
+.checkpoint-evidence pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  border-left: 2px solid var(--blue);
+  padding-left: 12px;
+}
+.why-loading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 24px 0 !important;
+  color: var(--blue) !important;
+}
+@media (max-width: 700px) {
+  .checkpoint-record dl > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
