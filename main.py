@@ -1,15 +1,20 @@
+from uuid import uuid4
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import agent
 import memory
+import why
 from dogs import DOGS, DOGS_BY_ID
 
 app = FastAPI(title="Second Chance")
-# Local hackathon demo with no cookies or logins, so any origin may call it.
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -33,6 +38,16 @@ class CorrectionRequest(BaseModel):
 class CorrectionResponse(BaseModel):
     saved: bool
     lesson: str
+    source_id: str
+
+
+class WhyResponse(BaseModel):
+    question: str
+    answer: str
+    source_id: str
+    checkpoint_id: str
+    commit: str
+    evidence: str
 
 
 def find_dog(dog_id: str) -> dict:
@@ -43,7 +58,7 @@ def find_dog(dog_id: str) -> dict:
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "memory_count": await memory.count_cases()}
+    return {"status": "ok", "memory_count": await memory.count_documents()}
 
 
 @app.get("/dogs", response_model=list[Dog])
@@ -54,18 +69,34 @@ async def list_dogs():
 @app.post("/assess", response_model=agent.Assessment)
 async def assess(request: AssessRequest):
     dog = find_dog(request.dog_id)
-    recalled = await memory.recall_graph(dog["observations"]) if request.use_memory else ""
-    return await agent.assess(dog, recalled)
+    evidence, links = [], []
+    if request.use_memory:
+        evidence, links = await memory.recall(dog["observations"], dog["name"])
+    return await agent.assess(dog, evidence, links)
 
 
 @app.post("/corrections", response_model=CorrectionResponse)
 async def correct(request: CorrectionRequest):
     dog = find_dog(request.dog_id)
     lesson = await agent.write_lesson(dog, request.correction)
-    await memory.remember_case(
-        dog=dog["name"],
-        story=dog["story"],
-        observations=f"{dog['observations']} Confirmed by a human: {request.correction}",
-        lesson=lesson,
+    source_id = f"correction:{request.dog_id}-{uuid4().hex[:8]}"
+    await memory.remember_sources(
+        [
+            {
+                "id": source_id,
+                "dog": dog["name"],
+                "kind": "Human correction",
+                "text": f"{dog['observations']}\nCorrection: {request.correction}\n"
+                f"Lesson: {lesson}",
+            }
+        ]
     )
-    return {"saved": True, "lesson": lesson}
+    return {"saved": True, "lesson": lesson, "source_id": source_id}
+
+
+@app.get("/why", response_model=WhyResponse)
+async def explain_why(question: str = why.DEFAULT_QUESTION):
+    answer = await why.explain(question)
+    if answer is None:
+        raise HTTPException(503, "The Entire checkpoint is not in memory. Run memory.py load.")
+    return answer

@@ -12,9 +12,11 @@ You get one dog's details and a shelter memory section, which may be empty.
 - risks: what could go wrong in a home, based on this dog's observations.
 - possible_causes: what might explain the behaviour. These are possibilities, not diagnoses.
 - next_steps: short, practical actions for staff.
-- recalled_cases: past dogs from shelter memory that are relevant to this dog. Copy each
-  dog's lesson as written. In why_relevant, name the signal the two dogs share. Leave this
-  empty when shelter memory is empty, and never invent a past dog.
+- recalled_cases: past dogs from shelter memory that are relevant to this dog. Use one entry
+  per source and copy its source_id exactly. In lesson, say what that source teaches, staying
+  close to its words and keeping any limits on when it applies. In why_relevant, name the
+  signal the two dogs share, or the difference that matters. Leave this empty when shelter
+  memory is empty, and never invent a past dog.
 
 When shelter memory has relevant cases, let their lessons shape the causes and next steps.
 A cause confirmed in one dog is only a possibility in another. Keep every behavioural risk
@@ -24,13 +26,18 @@ Keep each list to at most four short items."""
 LESSON_PROMPT = """A shelter worker corrected an assessment of a dog.
 Write the lesson staff should apply to other dogs, in one or two plain sentences.
 Use only the dog's details and the correction. State the cause the worker confirmed, and
-word it as something to check in similar dogs, not as a diagnosis for them."""
+word it as something to check in similar dogs, not as a diagnosis for them. Keep every limit
+the worker gave on when the lesson applies and when it does not."""
+
+WHY_PROMPT = """Answer a question about how this software was built, in two or three plain
+sentences. Use only the session evidence. If it does not answer the question, say so."""
 
 
 class RecalledCase(BaseModel):
     dog: str
     lesson: str
     why_relevant: str
+    source_id: str
 
 
 class Assessment(BaseModel):
@@ -43,6 +50,10 @@ class Assessment(BaseModel):
 
 class Lesson(BaseModel):
     lesson: str
+
+
+class Answer(BaseModel):
+    answer: str
 
 
 def describe(dog: dict) -> str:
@@ -64,13 +75,18 @@ async def _ask(instructions: str, text: str, output: type[BaseModel]):
     return response.output_parsed
 
 
-async def assess(dog: dict, shelter_memory: str) -> Assessment:
-    """Only shelter_memory differs between a run with memory and one without."""
-    text = f"Dog details\n{describe(dog)}\n\nShelter memory\n{shelter_memory or '(empty)'}"
+async def assess(dog: dict, evidence: list[dict], links: list[str]) -> Assessment:
+    """Only the shelter memory section differs between runs with and without memory."""
+    shelter_memory = "(empty)"
+    if evidence:
+        shelter_memory = "\n\n".join(source["text"] for source in evidence)
+        shelter_memory += "\n\nLinks between sources\n" + "\n".join(links)
+    text = f"Dog details\n{describe(dog)}\n\nShelter memory\n{shelter_memory}"
     result = await _ask(ASSESS_PROMPT, text, Assessment)
-    # Drop any case that is not really in the recalled memory.
+    # Keep only cases that trace back to a source that was really recalled.
+    dogs_by_source = {source["source_id"]: source["dog"] for source in evidence}
     result.recalled_cases = [
-        case for case in result.recalled_cases if f"Dog: {case.dog}\n" in shelter_memory
+        case for case in result.recalled_cases if dogs_by_source.get(case.source_id) == case.dog
     ]
     return result
 
@@ -78,3 +94,8 @@ async def assess(dog: dict, shelter_memory: str) -> Assessment:
 async def write_lesson(dog: dict, correction: str) -> str:
     text = f"Dog details\n{describe(dog)}\n\nCorrection\n{correction}"
     return (await _ask(LESSON_PROMPT, text, Lesson)).lesson
+
+
+async def explain(question: str, evidence: str) -> str:
+    text = f"Question\n{question}\n\nSession evidence\n{evidence}"
+    return (await _ask(WHY_PROMPT, text, Answer)).answer

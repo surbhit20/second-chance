@@ -1,127 +1,194 @@
 """Persistent shelter memory: a Cognee knowledge graph stored under .cognee/.
 
-Dogs that show the same signal share one Signal node, so recall can walk
-    new dog -> shared signal -> past dog -> confirmed cause / outcome
+Every adoption record, foster or vet note, and human correction is stored as its own
+document with a source ID. Sources that report the same signal share one Signal node:
+    note:sora-foster -> "discomfort while eating" <- correction:leo-... -> cracked tooth
 
 Commands (stop the API first: the graph database allows one process at a time):
-    python memory.py load     load past cases (Tofu)
-    python memory.py recall   recall Tofu from a fresh process
-    python memory.py graph    write graph.html, a picture of the memory
-    python memory.py reset    erase shelter memory before a new demo run
+    python memory.py load              load all records and notes, plus the Entire checkpoint
+    python memory.py recall "<text>"   print every source, ranked for the text
+    python memory.py graph             write graph.html, a picture of the memory
+
+Set SHELTER_STORAGE to a folder to use separate storage, for example for tests.
 """
 
 import asyncio
+import os
+import re
 import sys
+from pathlib import Path
 from typing import Annotated
 
 import cognee  # loads .env on import
 from cognee import SearchType
 from cognee.infrastructure.engine import DataPoint, Dedup, Embeddable
 
-DATASET = "shelter_cases"
+from dogs import SOURCES
 
-PAST_CASES = [
-    {
-        "dog": "Tofu",
-        "story": "Tofu was adopted by a family with a toddler and later returned.",
-        "observations": "Guarded food around the toddler.",
-        "lesson": "Food guarding around a toddler led to a failed adoption. "
-        "Assess food guarding before placing a dog with young children.",
-    }
-]
+if os.environ.get("SHELTER_STORAGE"):
+    _root = Path(os.environ["SHELTER_STORAGE"]).resolve()
+    cognee.config.system_root_directory(str(_root / "system"))
+    cognee.config.data_root_directory(str(_root / "data"))
+
+DATASET = "shelter_cases"
+TOP_K = 5
 
 
 class Signal(DataPoint):
-    """A behaviour staff can observe. Shared by every dog that shows it."""
+    """A behaviour staff can observe. Shared by every source that reports it."""
 
     name: Annotated[str, Dedup(), Embeddable()]
 
 
 class Cause(DataPoint):
-    """A cause a human has confirmed."""
-
     name: Annotated[str, Dedup(), Embeddable()]
 
 
 class Outcome(DataPoint):
-    """What happened to the adoption."""
-
     name: Annotated[str, Dedup(), Embeddable()]
 
 
 class Dog(DataPoint):
     name: Annotated[str, Dedup(), Embeddable()]
-    lesson: Annotated[str, Embeddable()]
-    showed_signal: list[Signal] = []
+
+
+class Source(DataPoint):
+    """One record, note or correction. Its name is the source ID."""
+
+    name: Annotated[str, Dedup(), Embeddable()]
+    about: Dog
+    reports_signal: list[Signal] = []
     confirmed_cause: list[Cause] = []
+    ruled_out_cause: list[Cause] = []
     led_to: list[Outcome] = []
 
 
-EXTRACTION_PROMPT = """Extract the one dog described in this shelter record.
-- lesson: copy the Lesson line exactly.
-- showed_signal: observable behaviours, as short lowercase names. Name what was seen,
-  not why. If the dog growls, stiffens or guards at meals or near food, include
-  exactly "tension around food". If a child was involved, include exactly
-  "tension around children".
-- confirmed_cause: only causes the record says a human confirmed. Otherwise empty.
-- led_to: what happened to the adoption, if stated. Otherwise empty.
-Never add facts that are not in the record."""
+RELATIONS = ("reports_signal", "confirmed_cause", "ruled_out_cause", "led_to")
+
+EXTRACTION_PROMPT = """Extract the one source document below.
+- name: copy the Source ID exactly.
+- about: the dog named on the Dog line.
+- reports_signal: observable behaviours of that dog, as short lowercase names. Name what was
+  seen, not why. Where they apply, use exactly these names: "tension around food",
+  "tension around children", "discomfort while eating".
+- confirmed_cause: only causes the text says were found or confirmed for that dog.
+- ruled_out_cause: only causes the text says were ruled out for that dog.
+- led_to: what happened to the adoption, if stated.
+Leave a list empty when the text does not state it. Never add facts."""
 
 
-async def remember_case(dog: str, story: str, observations: str, lesson: str) -> None:
-    """Save one case to the graph. Raises if Cognee fails to store it."""
+def to_document(source: dict) -> str:
+    return (
+        f"Source ID: {source['id']}\nDog: {source['dog']}\n"
+        f"Type: {source['kind']}\n{source['text']}"
+    )
+
+
+async def remember_sources(sources: list[dict], self_improvement: bool = False) -> None:
+    """Save each source as its own document. Raises if Cognee fails to store them."""
     await cognee.remember(
-        f"Dog: {dog}\nStory: {story}\nObservations: {observations}\nLesson: {lesson}",
+        [to_document(source) for source in sources],
         dataset_name=DATASET,
-        graph_model=Dog,
+        graph_model=Source,
         custom_prompt=EXTRACTION_PROMPT,
-        self_improvement=False,
+        self_improvement=self_improvement,
     )
 
 
-async def _dataset_id():
+async def count_documents(dataset_name: str = DATASET) -> int:
     for dataset in await cognee.datasets.list_datasets():
-        if dataset.name == DATASET:
-            return dataset.id
-    return None
+        if dataset.name == dataset_name:
+            return len(await cognee.datasets.list_data(dataset.id))
+    return 0
 
 
-async def count_cases() -> int:
-    dataset_id = await _dataset_id()
-    return len(await cognee.datasets.list_data(dataset_id)) if dataset_id else 0
+def _unwrap(results: list) -> list:
+    """With access control on, Cognee groups results by dataset."""
+    items = []
+    for result in results:
+        found = result.get("search_result", result) if isinstance(result, dict) else result
+        items.extend(found if isinstance(found, list) else [found])
+    return items
 
 
-async def recall_graph(query: str) -> str:
-    """Return the part of the graph related to the query, as text. No LLM answer."""
-    if not await count_cases():
-        return ""
-    results = await cognee.search(
-        query,
-        query_type=SearchType.GRAPH_COMPLETION,
-        datasets=[DATASET],
-        top_k=15,
-        only_context=True,
+async def search_chunks(query: str, dataset_name: str, top_k: int) -> list[dict]:
+    """Stored text ranked by similarity. The score is a distance, so lower is better."""
+    return _unwrap(
+        await cognee.search(
+            query, query_type=SearchType.CHUNKS, datasets=[dataset_name], top_k=top_k
+        )
     )
-    return "\n".join(str(r["search_result"] if isinstance(r, dict) else r) for r in results)
 
 
-async def _main(command: str) -> None:
+def _field(text: str, name: str) -> str:
+    match = re.search(rf"^{name}: (.+)$", text, re.MULTILINE)
+    return match.group(1).strip() if match else ""
+
+
+async def rank_sources(query: str) -> list[dict]:
+    """Every stored source, best match first."""
+    chunks = await search_chunks(query, DATASET, top_k=100)
+    return [
+        {
+            "source_id": _field(chunk["text"], "Source ID"),
+            "dog": _field(chunk["text"], "Dog"),
+            "score": chunk["score"],
+            "text": chunk["text"],
+        }
+        for chunk in sorted(chunks, key=lambda chunk: chunk["score"])
+    ]
+
+
+async def recall_links(query: str) -> list[str]:
+    """Graph links near the query, such as 'note:x --[reports_signal]--> y'."""
+    context = _unwrap(
+        await cognee.search(
+            query,
+            query_type=SearchType.GRAPH_COMPLETION,
+            datasets=[DATASET],
+            # High enough to keep every link; lower values drop confirmed causes.
+            top_k=300,
+            only_context=True,
+        )
+    )
+    lines = "\n".join(str(part) for part in context).splitlines()
+    links = [line.split("  (")[0] for line in lines]
+    return [link for link in links if any(f"--[{name}]-->" in link for name in RELATIONS)]
+
+
+async def recall(query: str, dog: str) -> tuple[list[dict], list[str]]:
+    """The best sources for a query and the graph links between them.
+
+    The dog's own records and notes are left out: both assessments already get them as dog
+    details. Corrections about the dog are kept.
+    """
+    if not await count_documents():
+        return [], []
+    ranked = await rank_sources(query)
+    own = {s["id"] for s in SOURCES if s["dog"] == dog}
+    evidence = [source for source in ranked if source["source_id"] not in own][:TOP_K]
+    ids = {source["source_id"] for source in evidence}
+    links = [link for link in await recall_links(query) if link.split(" --[")[0] in ids]
+    return evidence, links
+
+
+async def _main(command: str, argument: str) -> None:
     if command == "load":
-        for case in PAST_CASES:
-            await remember_case(**case)
-        print(f"Cases in memory: {await count_cases()}")
+        import why
+
+        await remember_sources(SOURCES)
+        await why.remember_checkpoint()
+        print(f"Shelter sources: {await count_documents()}")
+        print(f"Entire checkpoints: {await count_documents(why.DATASET)}")
     elif command == "recall":
-        print(await recall_graph("A dog stiffens and growls when a child comes near its bowl"))
+        for rank, source in enumerate(await rank_sources(argument), 1):
+            print(f"{rank:>2}. {source['score']:.4f}  {source['source_id']}")
     elif command == "graph":
         await cognee.visualize_graph("graph.html", dataset=DATASET)
         print("Wrote graph.html")
-    elif command == "reset":
-        if await _dataset_id():
-            await cognee.forget(dataset=DATASET)
-        print(f"Cases in memory: {await count_cases()}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("load", "recall", "graph", "reset"):
-        sys.exit("usage: python memory.py load|recall|graph|reset")
-    asyncio.run(_main(sys.argv[1]))
+    if len(sys.argv) < 2 or sys.argv[1] not in ("load", "recall", "graph"):
+        sys.exit('usage: python memory.py load | recall "<text>" | graph')
+    asyncio.run(_main(sys.argv[1], " ".join(sys.argv[2:])))
