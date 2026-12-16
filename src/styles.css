@@ -2762,3 +2762,9 @@ h1 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Keep checkpoint provenance accessible during the demonstration. */
+.presenting .workspace-footer { display: flex; }
+@media (min-width: 1050px) and (max-width: 1399px) {
+  .presenting .identity h2 { font-size: clamp(44px, 4.5vw, 64px); }
+}

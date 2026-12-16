@@ -948,8 +948,8 @@ function App() {
                           </span>
                           <p>
                             {busy && savingSince === null
-                              ? on && !results?.without_memory
-                                ? "Waiting for assessment A."
+                              ? comparison && on && !results?.without_memory
+                                ? "Waiting for the assessment without memory."
                                 : `Assessing ${on ? "with" : "without"} memory…`
                               : error
                                 ? "No result returned."
