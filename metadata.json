@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y2D5Y7424EWJT1E7GYH5VA",
+  "strategy": "manual-commit",
+  "branch": "feature/voice-ai",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/VoiceControls.jsx",
+    "src/main.jsx",
+    "src/styles.css",
+    "tests/interface.spec.js",
+    "tests/presentationUX.spec.js",
+    "tests/voice.spec.js"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 97462,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 8898897,
+    "output_tokens": 28704,
+    "api_call_count": 32
+  },
+  "redaction": {
+    "replacements": 39,
+    "layers": {
+      "betterleaks": 13,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 8,
+      "credentialed_uri": 2,
+      "entropy": 17,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

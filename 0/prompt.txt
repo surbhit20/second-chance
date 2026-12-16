@@ -1,0 +1,90 @@
+We are preparing to present now.
+
+What is the current status of Deepgram and ElevenLabs?
+
+I cannot see any voice controls on localhost:3000.
+
+If implementation is complete, make the voice-enabled version available on ports 3000 and 8000, verify both integrations and tell me exactly where to click.
+
+Preserve existing Cognee memory. Do not reset the database.
+
+Report any incomplete or untested functionality immediately. No additional features.
+
+---
+
+URGENT: Final presentation UX improvements for Second Chance. Time budget: 10 minutes. Work on the existing voice-enabled branch. No backend redesign.
+
+**1. Make the purpose immediately understandable.**
+
+Replace the header description with:
+
+"An AI memory system for animal shelters."
+
+"Learn from past experiences. Protect the next animal."
+
+**2. Simplify the assessment experience.**
+
+Replace the confusing Single run and Memory On controls with two obvious actions:
+
+- Assess animal: runs the memory-enabled assessment and displays one full-width recommendation.
+- Compare with and without memory: displays the existing side-by-side memory experiment.
+
+Do not leave an empty assessment column during a single run.
+
+Keep both existing API behaviors intact.
+
+**3. Fix the voice storytelling.**
+
+The current narrator only reads short placement text such as "Waiting for adoption." This is not useful.
+
+Replace it with a visible "Listen to my story" button.
+
+Narrate the animal's name, current observations and placement history together in a natural, compassionate way. Use only facts from the existing case data. Do not invent medical findings or personal details.
+
+After assessment, provide a clearly labelled "Listen to recommendations" button using the actual returned recommendations.
+
+Preserve ElevenLabs and Deepgram functionality.
+
+**4. Make voice input discoverable.**
+
+Rename Add a human correction to "Record a new finding."
+
+Show microphone and keyboard icons with clear labels so users understand that they can speak or type an observation.
+
+Require human review before saving to Cognee.
+
+**5. Make the memory evidence understandable.**
+
+Rename Experience, carried forward to "What we learned from previous animals."
+
+Show the recalled animal's name, existing illustration, previous experience, why it is relevant and the source ID.
+
+Make the connection between Leo and Sophie visually obvious using the existing memory trail.
+
+Never display fabricated evidence.
+
+**6. Clarify the location field.**
+
+Rename Current Location to "Where is this animal staying?"
+
+Placeholder: e.g. Kennel 4.
+
+**7. Improve data mode.**
+
+Rename Preview fixtures to Practice demo.
+
+Rename Live API to Live assessment.
+
+Default to Live assessment when the backend is available. Clearly distinguish practice data from real retrieval and persistence. Never silently substitute fixture results for a failed live request.
+
+**8. Preserve everything that works.**
+
+Keep our existing typography, cream and cobalt colors, illustrated animals, responsive layout, Entire integration, source attribution, location safeguards and voice integrations.
+
+Do not reset Cognee or alter the existing seven memory records.
+
+Do not add new APIs, dependencies, themes or unrelated features.
+
+Verify the updated UI on localhost:3000, run the relevant regression tests and production build, and report any failures immediately.
+
+Prioritize the assessment controls, narration and memory evidence first. If time runs short, deliver those before cosmetic refinements.
