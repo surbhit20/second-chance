@@ -7,11 +7,13 @@ from pydantic import BaseModel, Field
 import agent
 import memory
 import why
+from voice import router as voice_router
 from dogs import DOGS, DOGS_BY_ID, SOURCES
 
 correction_lock = asyncio.Lock()
 
 app = FastAPI(title="Second Chance")
+app.include_router(voice_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
