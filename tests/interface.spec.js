@@ -65,7 +65,7 @@ const checkpointReply = {
     "Contract-test evidence returned by the API.\nSecond source line, preserved exactly.",
 };
 async function fillCorrection(page) {
-  await page.getByRole("button", { name: "Add a human correction" }).click();
+  await page.getByRole("button", { name: "Record a new finding" }).click();
   await page
     .getByRole("textbox", { name: "What should the agent know?", exact: true })
     .fill("Human-confirmed correction");
@@ -75,6 +75,7 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(350);
   await expect(page.locator(".dossier")).not.toContainText(
@@ -86,12 +87,21 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   await page.screenshot({ path: "artifacts/desktop-1920.png" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("heading", { name: "Before a label, ask about pain." }),
   ).toBeVisible();
-  await page.locator(".evidence-content summary").first().click();
+  if (
+    !(await page
+      .locator(".evidence-entry")
+      .first()
+      .evaluate((el) => el.open))
+  )
+    await page.locator(".evidence-content summary").first().click();
   await expect(
     page.getByText("No source identifier. Illustrative fixture.", {
       exact: true,
@@ -122,6 +132,7 @@ test("preview casebook, fixtures, responsive screenshots and unavailable recall"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("about:blank");
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "artifacts/mobile.png", fullPage: true });
@@ -166,6 +177,7 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
     throw new Error(`Unexpected API: ${path}`);
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await expect(
     page.getByRole("button", { name: "Backend connected · 7 memories" }),
   ).toBeVisible();
@@ -178,7 +190,10 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   ).toBeVisible();
   await expect(page.getByText(/Case 04 \/ Backend record/)).toBeVisible();
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect.poll(() => Boolean(pendingBaseline)).toBe(true);
   expect(calls.filter((c) => c.path === "/assess").map((c) => c.body)).toEqual([
@@ -210,7 +225,13 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(
     page.getByText("Shared staff review", { exact: true }),
   ).toHaveCount(2);
-  await page.locator(".evidence-content summary").first().click();
+  if (
+    !(await page
+      .locator(".evidence-entry")
+      .first()
+      .evaluate((el) => el.open))
+  )
+    await page.locator(".evidence-content summary").first().click();
   await expect(
     page
       .locator(".evidence-body")
@@ -227,7 +248,13 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   await expect(
     page.locator(".evidence-entry").nth(1).locator("summary"),
   ).toContainText("TEST-COR-001");
-  await page.locator(".evidence-entry").nth(1).locator("summary").click();
+  if (
+    !(await page
+      .locator(".evidence-entry")
+      .nth(1)
+      .evaluate((el) => el.open))
+  )
+    await page.locator(".evidence-entry").nth(1).locator("summary").click();
   await expect(page.locator(".evidence-entry").nth(1)).toContainText(
     "Second lesson from its own source.",
   );
@@ -261,7 +288,7 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
     document.getElementById("contract-test-label").remove(),
   );
   await expect(page.getByText("undefined", { exact: false })).toHaveCount(0);
-  await page.getByRole("button", { name: "Run memory ON only" }).click();
+  await page.getByRole("button", { name: "Assess animal" }).click();
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
   ).toBeVisible();
@@ -304,7 +331,10 @@ test("backend contract: sequential assessment calls, live profiles, correction, 
   failMemory = true;
   pendingBaseline = null;
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect.poll(() => Boolean(pendingBaseline)).toBe(true);
   await pendingBaseline.fulfill({ json: backendAssessment(false) });
@@ -335,6 +365,7 @@ test("slow correction requires saved true and preserves unconfirmed input", asyn
     });
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.getByLabel("Data source").selectOption("live");
   await fillCorrection(page);
   await page.getByRole("button", { name: "Submit human correction" }).click();
@@ -381,15 +412,19 @@ test("failed live profile loading disables assessments without fixture fallback"
     r.fulfill({ status: 503, json: { error: "offline" } }),
   );
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.getByLabel("Data source").selectOption("live");
   await expect(page.getByRole("alert")).toContainText(
     "Live assessments are disabled",
   );
   await expect(
-    page.getByRole("button", { name: "Run assessment", exact: true }),
+    page.getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: "Run memory ON only" }),
+    page.getByRole("button", { name: "Assess animal" }),
   ).toBeDisabled();
   await expect(page.getByText(/Live case unavailable/)).toBeVisible();
 });
@@ -398,6 +433,7 @@ test("presentation, keyboard navigation, memory switch and reduced motion", asyn
   page,
 }) => {
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await expect(page.locator(".identity h2")).toContainText("Sophie");
   await page.getByRole("button", { name: "Present", exact: true }).click();
   await expect(page.locator(".app-shell")).toHaveClass(/presenting/);
@@ -409,18 +445,11 @@ test("presentation, keyboard navigation, memory switch and reduced motion", asyn
   await expect(page.locator(".app-shell")).not.toHaveClass(/presenting/);
   await page.keyboard.press("4");
   await expect(page.locator(".identity h2")).toContainText("Sophie");
-  await page.getByRole("switch", { name: "Persistent memory" }).click();
-  await expect(page.getByRole("switch")).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
-  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await page.getByRole("button", { name: "Assess animal" }).click();
   await expect(page.locator(".future").first()).toContainText(
     "Illustrative fixture",
   );
-  await expect(page.locator(".future").last()).not.toContainText(
-    "Illustrative fixture",
-  );
+  await expect(page.locator(".future")).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Case 03: Leo" }).click();
   expect(
@@ -449,6 +478,7 @@ test("responsive geometry, first screen and mobile controls", async ({
   ]) {
     await page.setViewportSize(size);
     await page.goto("/");
+    await page.getByLabel("Data source").selectOption("preview");
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(350);
     expect(
@@ -465,7 +495,10 @@ test("responsive geometry, first screen and mobile controls", async ({
       "Guarded food around the toddler.",
     );
     await page
-      .getByRole("button", { name: "Run assessment", exact: true })
+      .getByRole("button", {
+        name: "Compare with and without memory",
+        exact: true,
+      })
       .click();
     await expect(page.locator(".assessment-summary")).toHaveCount(2);
     expect(
@@ -473,7 +506,13 @@ test("responsive geometry, first screen and mobile controls", async ({
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await page.locator(".evidence-entry summary").click();
+    if (
+      !(await page
+        .locator(".evidence-entry")
+        .first()
+        .evaluate((el) => el.open))
+    )
+      await page.locator(".evidence-entry summary").click();
     await expect(page.locator(".evidence-body")).toBeVisible();
   }
 });
@@ -493,6 +532,7 @@ test("checkpoint recall waits for the API, shows server failures, retries and re
     });
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page
     .getByRole("button", { name: "Why were you built this way?" })
     .click();
@@ -575,9 +615,10 @@ test("location is snapshotted identically for sequential comparison, single runs
     });
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.getByLabel("Data source").selectOption("live");
   const input = page.getByRole("textbox", {
-    name: "Current Location",
+    name: "Where is this animal staying?",
     exact: true,
   });
   await expect(input).toHaveValue("");
@@ -585,7 +626,10 @@ test("location is snapshotted identically for sequential comparison, single runs
   await expect(input).toHaveAttribute("maxlength", "100");
   await input.fill("Kennel 4");
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect.poll(() => Boolean(pendingBaseline)).toBe(true);
   await expect(input).toBeDisabled();
@@ -604,7 +648,10 @@ test("location is snapshotted identically for sequential comparison, single runs
   await input.fill("Courtyard / East wing — Room 12");
   await expect(page.locator(".assessment-summary")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
@@ -621,7 +668,7 @@ test("location is snapshotted identically for sequential comparison, single runs
       location: "Courtyard / East wing — Room 12",
     },
   ]);
-  await page.getByRole("button", { name: "Run memory ON only" }).click();
+  await page.getByRole("button", { name: "Assess animal" }).click();
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
   ).toBeVisible();
@@ -630,14 +677,13 @@ test("location is snapshotted identically for sequential comparison, single runs
     use_memory: true,
     location: "Courtyard / East wing — Room 12",
   });
-  await page.getByRole("switch", { name: "Persistent memory" }).click();
-  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await page.getByRole("button", { name: "Assess animal" }).click();
   await expect(
-    page.getByRole("heading", { name: "Backend baseline" }),
+    page.getByRole("heading", { name: "Backend memory result" }),
   ).toBeVisible();
   expect(calls.at(-1)).toEqual({
     dog_id: "sora",
-    use_memory: false,
+    use_memory: true,
     location: "Courtyard / East wing — Room 12",
   });
   await page.getByRole("button", { name: "Present", exact: true }).click();
@@ -649,9 +695,9 @@ test("location is snapshotted identically for sequential comparison, single runs
   await page.getByRole("button", { name: "Case 04: Sophie" }).click();
   await expect(input).toHaveValue("Courtyard / East wing — Room 12");
   await input.fill("");
-  await page.getByRole("button", { name: "Run memory OFF only" }).click();
+  await page.getByRole("button", { name: "Assess animal" }).click();
   await expect(
-    page.getByRole("heading", { name: "Backend baseline" }),
+    page.getByRole("heading", { name: "Backend memory result" }),
   ).toBeVisible();
   expect(calls.at(-1).location).toBeNull();
 });
@@ -689,13 +735,20 @@ test("only actual returned sources mentioning the entered location receive promi
     });
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await page.getByLabel("Data source").selectOption("live");
   await page
-    .getByRole("textbox", { name: "Current Location", exact: true })
+    .getByRole("textbox", {
+      name: "Where is this animal staying?",
+      exact: true,
+    })
     .fill(place);
   await expect(page.locator(".location-source")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(page.locator(".location-source")).toHaveCount(1);
   await expect(page.locator(".location-source")).toContainText(lesson);
@@ -716,11 +769,17 @@ test("only actual returned sources mentioning the entered location receive promi
     source,
   );
   await page
-    .getByRole("textbox", { name: "Current Location", exact: true })
+    .getByRole("textbox", {
+      name: "Where is this animal staying?",
+      exact: true,
+    })
     .fill("Different building");
   await expect(page.locator(".location-source")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
@@ -729,10 +788,16 @@ test("only actual returned sources mentioning the entered location receive promi
   await expect(page.locator(".evidence-entry")).toHaveCount(1);
   suffix = "2";
   await page
-    .getByRole("textbox", { name: "Current Location", exact: true })
+    .getByRole("textbox", {
+      name: "Where is this animal staying?",
+      exact: true,
+    })
     .fill(place);
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("heading", { name: "Backend memory result" }),
@@ -740,7 +805,10 @@ test("only actual returned sources mentioning the entered location receive promi
   await expect(page.locator(".location-source")).toHaveCount(0);
   await page.getByLabel("Data source").selectOption("preview");
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(page.locator(".location-source")).toHaveCount(0);
 });
@@ -787,6 +855,7 @@ test("Sophie is a display alias only; sora requests, IDs and historical evidence
     await route.fulfill({ json: data });
   });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await expect(page.locator(".identity h2")).toContainText("Sophie");
   await expect(
     page.getByRole("button", { name: "Case 04: Sophie" }),
@@ -797,7 +866,10 @@ test("Sophie is a display alias only; sora requests, IDs and historical evidence
   await page.getByLabel("Data source").selectOption("live");
   await expect(page.locator(".identity h2")).toContainText("Sophie");
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(page.locator(".assessment-summary").last()).toHaveText(
     `Sophie assessment references ${sourceId}.`,
@@ -814,7 +886,13 @@ test("Sophie is a display alias only; sora requests, IDs and historical evidence
   await expect(page.locator(".future").last()).toContainText(
     "Review Sophie with the shelter team.",
   );
-  await page.locator(".evidence-entry summary").click();
+  if (
+    !(await page
+      .locator(".evidence-entry")
+      .first()
+      .evaluate((el) => el.open))
+  )
+    await page.locator(".evidence-entry summary").click();
   await expect(page.locator(".evidence-entry summary")).toContainText("Sophie");
   await expect(page.locator(".evidence-body")).toContainText(sourceId);
   await expect(page.locator(".evidence-body")).toContainText(evidence);
@@ -840,6 +918,7 @@ test("illustrated WebP portraits replace every identity image and respect reduce
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   const files = ["tofu", "dunkin", "leo", "sophie"];
   for (let index = 0; index < files.length; index++) {
     const image = page.locator(".dog-card img").nth(index);
@@ -869,7 +948,10 @@ test("illustrated WebP portraits replace every identity image and respect reduce
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Case 04: Sophie" }).click();
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(page.locator(".knowledge-link img").first()).toHaveAttribute(
     "src",
@@ -884,6 +966,7 @@ test("illustrated WebP portraits replace every identity image and respect reduce
   ).toBe("none");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByLabel("Data source").selectOption("preview");
   await expect(page.locator(".portrait img")).toHaveAttribute(
     "src",
     "/dogs/sophie.webp",

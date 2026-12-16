@@ -10,6 +10,8 @@ import {
   Minimize2,
   ChevronDown,
   Check,
+  Mic,
+  Keyboard,
 } from "lucide-react";
 import { VoiceInput, Narration } from "./VoiceControls";
 import { MemoryConnection } from "./MemoryConnection";
@@ -24,9 +26,9 @@ import "./styles.css";
 
 function App() {
   const [selected, setSelected] = useState("sora"),
-    [memory, setMemory] = useState(true),
+    [comparison, setComparison] = useState(false),
     [locations, setLocations] = useState({}),
-    [mode, setMode] = useState("preview"),
+    [mode, setMode] = useState("live"),
     [health, setHealth] = useState("checking"),
     [memoryCount, setMemoryCount] = useState(null),
     [results, setResults] = useState(null),
@@ -43,6 +45,7 @@ function App() {
     [savedEntry, setSavedEntry] = useState(null),
     [why, setWhy] = useState({ status: "idle", data: null, error: "" });
   const boardRef = useRef(null);
+  const modeRequest = useRef(0);
   const whyRequest = useRef(0);
   const modalTrigger = useRef(null);
   const savingRef = useRef(null);
@@ -184,6 +187,7 @@ function App() {
   }
   useEffect(() => {
     checkHealth();
+    changeMode("live");
     const timer = setInterval(checkHealth, 30000);
     return () => clearInterval(timer);
   }, []);
@@ -192,8 +196,9 @@ function App() {
     setError("");
     setNotice("");
     setDifferenceOnly(false);
-  }, [selected, mode, memory, location]);
+  }, [selected, mode, location]);
   async function changeMode(value) {
+    const operation = ++modeRequest.current;
     setMode(value);
     setLiveDogs([]);
     if (value === "live") {
@@ -209,8 +214,9 @@ function App() {
           )
         )
           throw new Error("Unexpected /dogs response");
-        setLiveDogs(list);
+        if (operation === modeRequest.current) setLiveDogs(list);
       } catch (e) {
+        if (operation !== modeRequest.current) return;
         setError(
           `Unable to load live dogs: ${e.message}. Live assessments are disabled until dog profiles load.`,
         );
@@ -218,6 +224,7 @@ function App() {
     }
   }
   async function run() {
+    setComparison(true);
     const context = { dog_id: selected, location: location.trim() || null };
     setBusy(true);
     setError("");
@@ -247,6 +254,7 @@ function App() {
     }
   }
   async function runSingle() {
+    setComparison(false);
     setBusy(true);
     setError("");
     setNotice("");
@@ -254,15 +262,15 @@ function App() {
     try {
       const data =
         mode === "preview"
-          ? assessment(selected, memory)
+          ? assessment(selected, true)
           : validateAssessment(
               await request("/assess", {
                 dog_id: selected,
-                use_memory: memory,
+                use_memory: true,
                 location: location.trim() || null,
               }),
             );
-      setResults(memory ? { with_memory: data } : { without_memory: data });
+      setResults({ with_memory: data });
     } catch (e) {
       setError(`${e.message}. No preview result was substituted.`);
     } finally {
@@ -410,9 +418,9 @@ function App() {
           </span>
         </a>
         <div className="header-description">
-          A shelter casebook.
+          An AI memory system for animal shelters.
           <br />
-          <span>Memory-assisted assessment.</span>
+          <span>Learn from past experiences. Protect the next animal.</span>
         </div>
         <div className="header-tools">
           <button
@@ -453,8 +461,8 @@ function App() {
               disabled={busy}
               onChange={(e) => changeMode(e.target.value)}
             >
-              <option value="preview">Preview fixtures</option>
-              <option value="live">Live API</option>
+              <option value="preview">Practice demo</option>
+              <option value="live">Live assessment</option>
             </select>
           </label>
         </div>
@@ -463,8 +471,8 @@ function App() {
         >
           <span className="source-square" />
           {mode === "preview"
-            ? "Preview workspace. Fictional case records and illustrative assessments. Nothing is retrieved or stored."
-            : "Live workspace. Case records and assessments come from the shelter backend."}
+            ? "Practice demo. Illustrative assessments only. No real memory is retrieved or saved."
+            : "Live assessment. Retrieves real stored sources; only reviewed findings are saved."}
           <span className="source-strip-end">
             {mode === "preview"
               ? "Not a live memory experiment"
@@ -577,7 +585,7 @@ function App() {
                 <div className="index-label">
                   Case {dog.case} /{" "}
                   {mode === "preview"
-                    ? "Preview record"
+                    ? "Practice record"
                     : liveDog
                       ? "Backend record"
                       : "Live case unavailable"}
@@ -595,8 +603,8 @@ function App() {
                     openModal("correction");
                   }}
                 >
-                  <Plus size={16} />
-                  Add a human correction
+                  <Mic size={16} />
+                  Record a new finding
                 </button>
               </div>
               <div className="observation">
@@ -613,13 +621,16 @@ function App() {
                   <Narration
                     key={`${selected}-${mode}-story`}
                     label={`${dog.name} story${mode === "preview" ? " (preview)" : ""}`}
-                    text={displayAnimalName(dog.story)}
+                    visibleLabel="Listen to my story"
+                    text={`Meet ${dog.name}. ${displayAnimalName(dog.observations)} ${displayAnimalName(dog.story)}`}
                     disabled={mode === "live" && !liveDog}
                   />
                 </div>
                 <p>{displayAnimalName(dog.story)}</p>
                 <label className="current-location">
-                  <span className="field-label">Current Location</span>
+                  <span className="field-label">
+                    Where is this animal staying?
+                  </span>
                   <input
                     type="text"
                     placeholder="e.g. Kennel 4"
@@ -643,78 +654,74 @@ function App() {
                 <div>
                   <span className="index-label">The memory experiment</span>
                   <h2 id="experiment-title">
-                    One animal.
-                    <br />
-                    <span>Two possible futures.</span>
+                    {comparison ? (
+                      <>
+                        One animal.
+                        <br />
+                        <span>Two possible futures.</span>
+                      </>
+                    ) : (
+                      <>
+                        {dog.name}'s assessment.
+                        <br />
+                        <span>Informed by memory.</span>
+                      </>
+                    )}
                   </h2>
                 </div>
                 <div className="experiment-actions">
                   <button
                     className="primary-button"
                     disabled={!canAssess}
+                    onClick={runSingle}
+                  >
+                    {busy && !comparison && (
+                      <RefreshCw size={15} className="spin" />
+                    )}
+                    Assess animal
+                    <ArrowUpRight size={18} />
+                  </button>
+                  <button
+                    className="compare-button"
+                    disabled={!canAssess}
                     onClick={run}
                   >
-                    {busy && savingSince === null ? (
-                      <>
-                        <RefreshCw className="spin" size={16} />
-                        Assessing…
-                      </>
-                    ) : (
-                      <>
-                        Run assessment
-                        <ArrowUpRight size={20} />
-                      </>
+                    {busy && comparison && (
+                      <RefreshCw size={14} className="spin" />
                     )}
+                    Compare with and without memory
+                    <ArrowRight size={15} />
                   </button>
-                  <p>Same animal. Two sequential assessments.</p>
+                  <p>
+                    {mode === "preview"
+                      ? "Practice results only. No real retrieval or saving."
+                      : "Uses real shelter memory. People make the final decision."}
+                  </p>
                 </div>
               </div>
-              <div className="experiment-toolbar">
-                <div
-                  className="comparison-filters"
-                  aria-label="Comparison view"
-                >
-                  <button
-                    disabled={!bothResults}
-                    aria-pressed={!differenceOnly}
-                    onClick={() => setDifferenceOnly(false)}
+              {comparison && (
+                <div className="experiment-toolbar">
+                  <div
+                    className="comparison-filters"
+                    aria-label="Comparison view"
                   >
-                    All findings
-                  </button>
-                  <button
-                    disabled={!bothResults}
-                    aria-pressed={differenceOnly}
-                    onClick={() => setDifferenceOnly(true)}
-                  >
-                    Different wording{bothResults && <span>↗</span>}
-                  </button>
+                    <button
+                      disabled={!bothResults}
+                      aria-pressed={!differenceOnly}
+                      onClick={() => setDifferenceOnly(false)}
+                    >
+                      All findings
+                    </button>
+                    <button
+                      disabled={!bothResults}
+                      aria-pressed={differenceOnly}
+                      onClick={() => setDifferenceOnly(true)}
+                    >
+                      Different wording
+                    </button>
+                  </div>
                 </div>
-                <div className="single-controls">
-                  <span>Single run</span>
-                  <button
-                    role="switch"
-                    aria-label="Persistent memory"
-                    aria-checked={memory}
-                    disabled={busy}
-                    onClick={() => setMemory(!memory)}
-                    className={`toggle ${memory ? "on" : ""}`}
-                  >
-                    Memory <strong>{memory ? "On" : "Off"}</strong>
-                    <span className="toggle-track">
-                      <i />
-                    </span>
-                  </button>
-                  <button
-                    className="single-button"
-                    disabled={!canAssess}
-                    onClick={runSingle}
-                    aria-label={`Run memory ${memory ? "ON" : "OFF"} only`}
-                  >
-                    Run
-                    <ArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
+              )}
               {bothResults && (
                 <p className="comparison-explanation">
                   {sharedCount} identical {sharedCount === 1 ? "item" : "items"}{" "}
@@ -740,10 +747,10 @@ function App() {
                 </p>
               )}
               <div
-                className="comparison"
+                className={`comparison ${comparison ? "" : "single-assessment"}`}
                 aria-busy={busy && savingSince === null}
               >
-                {[false, true].map((on) => {
+                {(comparison ? [false, true] : [true]).map((on) => {
                   const result = on
                     ? results?.with_memory
                     : results?.without_memory;
@@ -764,7 +771,7 @@ function App() {
                                 ? "Illustrative memory condition"
                                 : result
                                   ? `${result.recalled_cases.length} recalled ${result.recalled_cases.length === 1 ? "case" : "cases"} returned`
-                                  : "Historical memory requested"
+                                  : "Past experience included only when retrieved"
                               : "Current observation only"}
                           </span>
                         </div>
@@ -777,7 +784,7 @@ function App() {
                           <span className="result-label">
                             {mode === "preview"
                               ? "Illustrative fixture"
-                              : "Live API result"}
+                              : "Live assessment result"}
                           </span>
                           <h4 className="assessment-summary">
                             {displayAssessmentText(
@@ -853,6 +860,7 @@ function App() {
                                     mode === "live" &&
                                     result.next_steps.length > 0 && (
                                       <Narration
+                                        visibleLabel="Listen to recommendations"
                                         label={`${dog.name} recommendations ${on ? "with" : "without"} memory`}
                                         text={result.next_steps
                                           .map((item) =>
@@ -966,10 +974,10 @@ function App() {
               aria-labelledby="trail-title"
             >
               <div className="trail-heading">
-                <h3 id="trail-title">Experience, carried forward.</h3>
+                <h3 id="trail-title">What we learned from previous animals.</h3>
                 <span>
                   {mode === "preview"
-                    ? "Preview evidence"
+                    ? "Practice evidence"
                     : "Returned evidence"}
                 </span>
               </div>
@@ -986,6 +994,7 @@ function App() {
                         : dogs.find((d) => d.name === item.dog);
                     return (
                       <details
+                        open={mode === "live"}
                         className={`evidence-entry ${locationSource(item) ? "location-evidence" : ""}`}
                         key={`${selected}-${item.source_id || "preview"}-${i}`}
                       >
@@ -1018,13 +1027,13 @@ function App() {
                               </strong>
                             )}
                             <span className="field-label">
-                              Remembered lesson
+                              Previous experience
                             </span>
                             <p>{item.lesson}</p>
                             <span className="field-label">
                               {mode === "preview"
                                 ? "Illustrative relevance"
-                                : "Relevance returned by backend"}
+                                : `Why this matters for ${dog.name}`}
                             </span>
                             <p>{item.why_relevant}</p>
                           </div>
@@ -1073,7 +1082,7 @@ function App() {
                       ? "No live memory in preview mode. Run an illustrative comparison to explore the casebook."
                       : results?.with_memory
                         ? "The backend returned no recalled cases."
-                        : "Run the experiment. Any recalled case and its lesson will appear here."}
+                        : "Assess this animal to see relevant past experience and its source."}
                   </p>
                   <span>No inferred evidence.</span>
                 </div>
@@ -1164,12 +1173,25 @@ function App() {
                   Case file amendment / Human record
                 </div>
                 <h2 id="modal-title">
-                  Record a correction<span>.</span>
+                  Record a new finding<span>.</span>
                 </h2>
                 <p className="modal-note">
                   {mode === "preview"
                     ? "Preview only. Nothing entered here is stored or used for live assessments."
                     : "Add confirmed information to the case. The backend will return a lesson after storage."}
+                </p>
+                <div className="finding-methods">
+                  <span>
+                    <Mic size={14} />
+                    Speak a finding
+                  </span>
+                  <span>
+                    <Keyboard size={14} />
+                    Or type an observation
+                  </span>
+                </div>
+                <p className="form-footnote">
+                  Review and edit every finding before saving to Cognee.
                 </p>
                 <form onSubmit={submitCorrection}>
                   <label>
@@ -1268,9 +1290,9 @@ function App() {
                       Checkpoint recall unavailable in preview
                     </p>
                     <p>
-                      Switch to Live API to request the actual checkpoint answer
-                      and evidence. Preview mode does not invent checkpoint
-                      records.
+                      Switch to Live assessment to request the actual checkpoint
+                      answer and evidence. Preview mode does not invent
+                      checkpoint records.
                     </p>
                   </>
                 ) : why.status === "loading" ? (

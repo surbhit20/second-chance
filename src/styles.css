@@ -2655,3 +2655,110 @@ h1 {
     width: 170px;
   }
 }
+/* Presentation clarity: two explicit actions, one complete single assessment. */
+.compare-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--blue);
+  background: none;
+  color: var(--blue);
+  padding: 10px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  min-height: 40px;
+}
+.compare-button:hover:not(:disabled) {
+  background: var(--blue);
+  color: var(--paper);
+}
+.single-assessment {
+  grid-template-columns: minmax(0, 1fr);
+}
+.single-assessment .future {
+  border-left: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.single-assessment .condition-letter,
+.single-assessment .condition-watermark {
+  display: none;
+}
+.single-assessment .assessment-result {
+  max-width: none;
+}
+.single-assessment .assessment-summary {
+  font-size: 27px;
+}
+.finding-methods {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--blue);
+}
+.finding-methods > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.placement > .narrated-label {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.narrated-label .voice-button {
+  font-size: 11px;
+  white-space: normal;
+  text-align: left;
+}
+.header-description {
+  max-width: 430px;
+}
+.experiment-actions p {
+  line-height: 1.4;
+}
+@media (min-width: 701px) {
+  .experiment-actions {
+    width: 285px;
+  }
+}
+@media (max-width: 700px) {
+  .single-assessment .assessment-summary {
+    font-size: 24px;
+  }
+  .experiment-actions {
+    width: 100%;
+  }
+  .compare-button {
+    font-size: 13px;
+  }
+  .header-description {
+    display: none;
+  }
+}
+.single-assessment .awaiting-result {
+  height: 90px;
+}
+.finding-group .narrated-label {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.finding-group .narration-control {
+  max-width: 100%;
+  flex-shrink: 1;
+}
+.narration-control .voice-buttons {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.narration-control .voice-button {
+  max-width: 100%;
+}
+.voice-button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

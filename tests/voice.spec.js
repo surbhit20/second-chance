@@ -38,7 +38,7 @@ async function setup(page, handle) {
   await page.getByLabel("Data source").selectOption("live");
 }
 async function correction(page) {
-  await page.getByRole("button", { name: "Add a human correction" }).click();
+  await page.getByRole("button", { name: "Record a new finding" }).click();
 }
 async function mockRecorder(page, { denied = false, late = false } = {}) {
   await page.addInitScript(
@@ -293,7 +293,9 @@ test("narration speaks actual story/recommendations and supports pause, resume, 
   await expect(
     page.getByRole("button", { name: "Pause Sophie story", exact: true }),
   ).toBeVisible();
-  expect(speech[0]).toEqual({ text: "Sophie is waiting for adoption." });
+  expect(speech[0]).toEqual({
+    text: "Meet Sophie. Growls while eating. Sophie is waiting for adoption.",
+  });
   await page
     .getByRole("button", { name: "Pause Sophie story", exact: true })
     .click();
@@ -305,7 +307,10 @@ test("narration speaks actual story/recommendations and supports pause, resume, 
   ).toBeVisible();
   expect(speech).toHaveLength(1);
   await page
-    .getByRole("button", { name: "Run assessment", exact: true })
+    .getByRole("button", {
+      name: "Compare with and without memory",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("button", {

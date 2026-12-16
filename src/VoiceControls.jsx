@@ -173,7 +173,7 @@ export function VoiceInput({
     }
   }
   const note = preview
-    ? "Switch to Live API for voice input. Manual text remains available."
+    ? "Switch to Live assessment for voice input. Manual text remains available."
     : !supported
       ? "Microphone recording is unavailable in this browser. You can still type."
       : message ||
@@ -240,7 +240,7 @@ export function VoiceInput({
   );
 }
 
-export function Narration({ text, label, disabled = false }) {
+export function Narration({ text, label, disabled = false, visibleLabel }) {
   const [status, setStatus] = useState("idle"),
     [message, setMessage] = useState("");
   const resource = useRef({
@@ -348,7 +348,7 @@ export function Narration({ text, label, disabled = false }) {
       <div className="voice-buttons">
         <button
           type="button"
-          className="voice-icon-button"
+          className={visibleLabel ? "voice-button" : "voice-icon-button"}
           disabled={disabled || !text.trim() || status === "loading"}
           onClick={play}
           aria-label={`${status === "playing" ? "Pause" : status === "paused" || status === "ready" ? "Play" : "Narrate"} ${label}`}
@@ -360,6 +360,15 @@ export function Narration({ text, label, disabled = false }) {
             <Pause size={14} />
           ) : (
             <Play size={14} />
+          )}
+          {visibleLabel && (
+            <span>
+              {status === "playing"
+                ? "Pause narration"
+                : status === "loading"
+                  ? "Generating audio…"
+                  : visibleLabel}
+            </span>
           )}
         </button>
         <Waveform active={status === "playing"} />
