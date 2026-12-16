@@ -1,0 +1,154 @@
+We are preparing to present now.
+
+What is the current status of Deepgram and ElevenLabs?
+
+I cannot see any voice controls on localhost:3000.
+
+If implementation is complete, make the voice-enabled version available on ports 3000 and 8000, verify both integrations and tell me exactly where to click.
+
+Preserve existing Cognee memory. Do not reset the database.
+
+Report any incomplete or untested functionality immediately. No additional features.
+
+---
+
+URGENT: Final presentation UX improvements for Second Chance. Time budget: 10 minutes. Work on the existing voice-enabled branch. No backend redesign.
+
+**1. Make the purpose immediately understandable.**
+
+Replace the header description with:
+
+"An AI memory system for animal shelters."
+
+"Learn from past experiences. Protect the next animal."
+
+**2. Simplify the assessment experience.**
+
+Replace the confusing Single run and Memory On controls with two obvious actions:
+
+- Assess animal: runs the memory-enabled assessment and displays one full-width recommendation.
+- Compare with and without memory: displays the existing side-by-side memory experiment.
+
+Do not leave an empty assessment column during a single run.
+
+Keep both existing API behaviors intact.
+
+**3. Fix the voice storytelling.**
+
+The current narrator only reads short placement text such as "Waiting for adoption." This is not useful.
+
+Replace it with a visible "Listen to my story" button.
+
+Narrate the animal's name, current observations and placement history together in a natural, compassionate way. Use only facts from the existing case data. Do not invent medical findings or personal details.
+
+After assessment, provide a clearly labelled "Listen to recommendations" button using the actual returned recommendations.
+
+Preserve ElevenLabs and Deepgram functionality.
+
+**4. Make voice input discoverable.**
+
+Rename Add a human correction to "Record a new finding."
+
+Show microphone and keyboard icons with clear labels so users understand that they can speak or type an observation.
+
+Require human review before saving to Cognee.
+
+**5. Make the memory evidence understandable.**
+
+Rename Experience, carried forward to "What we learned from previous animals."
+
+Show the recalled animal's name, existing illustration, previous experience, why it is relevant and the source ID.
+
+Make the connection between Leo and Sophie visually obvious using the existing memory trail.
+
+Never display fabricated evidence.
+
+**6. Clarify the location field.**
+
+Rename Current Location to "Where is this animal staying?"
+
+Placeholder: e.g. Kennel 4.
+
+**7. Improve data mode.**
+
+Rename Preview fixtures to Practice demo.
+
+Rename Live API to Live assessment.
+
+Default to Live assessment when the backend is available. Clearly distinguish practice data from real retrieval and persistence. Never silently substitute fixture results for a failed live request.
+
+**8. Preserve everything that works.**
+
+Keep our existing typography, cream and cobalt colors, illustrated animals, responsive layout, Entire integration, source attribution, location safeguards and voice integrations.
+
+Do not reset Cognee or alter the existing seven memory records.
+
+Do not add new APIs, dependencies, themes or unrelated features.
+
+Verify the updated UI on localhost:3000, run the relevant regression tests and production build, and report any failures immediately.
+
+Prioritize the assessment controls, narration and memory evidence first. If time runs short, deliver those before cosmetic refinements.
+
+---
+
+FINAL PRE-RECORDING CHECK. I am about to record the hackathon demonstration.
+
+1. Verify that every button works in the actual running application, not just automated tests.
+2. Verify ElevenLabs narrates the animal's complete case story, not just the placement status.
+3. Verify Deepgram microphone recording, editable transcription and human-approved saving.
+4. Ensure Assess animal and Compare with and without memory are clearly differentiated and functional.
+5. Make the relevant historical evidence prominent, especially the connection between Leo and Sophie.
+6. Ensure assessment loading states clearly communicate what the AI is doing. Never fabricate progress or results.
+7. Ensure Live assessment is active and no preview fixtures are silently substituted.
+8. Verify presentation mode doesn't hide essential controls, evidence or voice buttons.
+9. Check that the website looks good at my current screen resolution, without horizontal scrolling, overlapping text or clipped buttons.
+10. Preserve the seven existing memory sources. Do not save test corrections or reset Cognee.
+11. Verify Entire checkpoint retrieval and preserve all sponsor integrations.
+12. Run the relevant regression tests and production build.
+
+Do not add anything else. Do not change the visual identity.
+
+Tell me exactly what to click, in order, for the strongest three-minute demonstration. Report any remaining blockers honestly.
+
+I need the final working application on localhost:3000, ready to record.
+
+---
+
+Feature freeze. No further application changes.
+
+Coordinate with Surbhith to publish the final tested commit d76d50e and its Entire checkpoints. Verify outgoing commits and transcripts contain no credentials.
+
+Confirm the final GitHub repository contains the voice integrations, UX improvements, setup instructions and sponsor integration documentation.
+
+Preserve the running application and all existing memory. Do not reset Cognee or restart the servers unnecessarily.
+
+I'm recording now.
+
+---
+
+FINAL GITHUB SUBMISSION TASK. No application changes.
+
+The remote main branch is still at cc41216. Our latest tested local commit is d76d50e.
+
+Update README.md into a polished, judge-facing project README containing:
+
+- Second Chance: Remember the past. Protect the next.
+- Problem statement with our research references.
+- Product screenshots and all four illustrated animals.
+- Leo-to-Sophie demonstration and persistent memory.
+- Architecture and all six technology integrations: Cognee, Entire, Snyk, Deepgram, ElevenLabs and OpenAI.
+- Voice-to-memory workflow with human approval.
+- Complete-story and recommendation narration.
+- Latest setup instructions and environment variable placeholders.
+- Latest verified evaluation and regression results, including known failures and limitations.
+- Snyk findings and outstanding security remediation.
+- Entire checkpoint evidence.
+- Three-minute demonstration instructions.
+- Team credits: Sunny Rodrigues and Surbhith Prathik.
+- Fictional case and human decision-making disclosures.
+
+Preserve the existing detailed technical documentation and honest evaluation results.
+
+Coordinate with Surbhith to merge and publish the final tested implementation and README to main. Verify the outgoing Entire checkpoints contain no credentials. Do not force-push, reset Cognee or interrupt the running application.
+
+Confirm the public GitHub repository and Entire checkpoint publication before reporting completion.
