@@ -1,232 +1,231 @@
 # Second Chance
 
-An AI agent that helps animal shelters remember why adoptions failed, and apply those
-lessons to other dogs. Humans always make the final adoption decision.
+## Remember the past. Protect the next.
 
-It has two parts: a FastAPI backend with Cognee memory (this folder's `.py` files) and a
-React frontend (`src/`).
+**An AI memory system for animal shelters.** Second Chance brings past observations, adoption experiences and human corrections into the next animal's assessment—with inspectable evidence and a person making the final decision.
 
-## Run it locally
+Built by **Sunny Rodrigues** and **Surbhith Prathik**.
 
-1. `uv venv --python 3.12 && uv pip install -r requirements.txt`
-2. Create `.env` (never commit it). Use absolute paths:
-   ```
-   LLM_PROVIDER=openai
-   LLM_API_KEY=your-key
-   DATA_ROOT_DIRECTORY=/absolute/path/to/second-chance/.cognee/data
-   SYSTEM_ROOT_DIRECTORY=/absolute/path/to/second-chance/.cognee/system
-   ```
-3. `./reset.sh --build` loads the demo dogs and saves a clean copy (about 1 minute).
-   It needs the [Entire CLI](https://entire.io) and this repo's checkpoints for `/why`.
-4. `.venv/bin/uvicorn main:app --port 8000`
-5. In a second terminal: `npm install`, then `npm run dev`
-6. Open http://localhost:3000 and switch **Working with** to **Live API**.
-   The dog the backend calls Sora is shown as Sophie.
+[Three-minute demo](#three-minute-demonstration) · [Run locally](#run-locally) · [Evaluation](#what-we-verified) · [Security status](#security-status-and-snyk) · [Detailed technical documentation](docs/TECHNICAL.md)
 
-Only `http://localhost:3000` and `http://127.0.0.1:3000` may call the API from a browser.
+![Second Chance's live casebook, illustrated animal index, complete-story narration and assessment actions](artifacts/preflight-presentation-fixed.png)
 
-## API
+*Actual running application in presentation mode. Illustrations are fictional; backend connection and memory count reflect the captured session. The application code was tested at [`d76d50e`](https://github.com/surbhit20/second-chance/commit/d76d50e); subsequent submission work changes documentation only.*
 
-| Endpoint | Request | Response |
-|---|---|---|
-| `GET /health` | | `status`, `memory_count` (number of stored sources) |
-| `GET /dogs` | | list of `id`, `name`, `story`, `observations` |
-| `POST /assess` | `dog_id`, `use_memory`, optional `location` | `summary`, `risks[]`, `possible_causes[]`, `next_steps[]`, `recalled_cases[]` (`dog`, `lesson`, `why_relevant`, `source_id`) |
-| `POST /corrections` | `dog_id`, `correction` | `saved`, `lesson`, `source_id` |
-| `GET /why` | optional `?question=` | `question`, `answer`, `source_id`, `checkpoint_id`, `commit`, `evidence` |
+## Why this matters
 
-`location` is where the dog is housed now, such as `"Kennel 4"`. A hazard tied to a place is
-recalled only when the dog is in that place. Elsewhere, or with no `location`, only the
-general lesson from that incident is used. Names must match apart from case, spaces and
-punctuation, so use the same name for a place everywhere.
+A growl is an observation. Understanding it requires context: what happened before, who was nearby, which findings were confirmed, and what remains unknown. Our product hypothesis is that those lessons should remain available beyond one assessment or agent session, without turning a previous animal's experience into a diagnosis for the next.
 
-One dog can appear in `recalled_cases` more than once, with a different `source_id` each time.
-Errors return `{"detail": ...}`: 404 for an unknown dog, 422 for a bad request, 503 from
-`/why` when the checkpoint is not loaded.
+Research supports collecting context rather than treating a single behavioral test as a verdict:
 
-## Rehearse and test
+- **Powell et al., 2021 — [Characterizing unsuccessful animal adoptions](https://pubmed.ncbi.nlm.nih.gov/33850258/):** a retrospective study of 23,932 records at one US shelter identified behavioral concerns and incompatibility with existing pets as common return reasons. This is one shelter's evidence, not a national return-rate estimate.
+- **Association of Shelter Veterinarians, 2022 — [Guidelines for Standards of Care in Animal Shelters](https://www.aspcapro.org/sites/default/files/2023-05/asvguidelinessecondedition-2022.pdf):** assessment should combine behavioral history with objective observations across interactions and communicate that information through the animal's record.
+- **ASPCA — [Position Statement on Shelter Dog Behavior Assessments](https://www.aspca.org/about-us/aspca-policy-and-position-statements/position-statement-shelter-dog-behavior-assessments):** gather broad behavioral information; a dog's behavior in an isolated assessment should not be treated as a reliable prediction of behavior in a home.
 
-Stop the API first: the graph database allows one process at a time.
+These references motivate the design. They do **not** validate this prototype, demonstrate fewer returns, or establish a clinical or placement benefit. References were verified for this submission; no separate original team research bibliography was available at publication.
 
-- `./reset.sh` restores the clean demo memory, without Leo's correction.
-- `./demo.sh` runs the full demo, including a restart, then resets.
-- `./hard_test.sh` checks, in separate storage, that Leo's correction reaches Sora but does not mislead Dunkin.
-- `./kennel_test.sh` checks, in separate storage, that a shelter-specific incident (a damaged
-  bar in Kennel 4) is recalled after a restart for the next dog housed there.
-- `.venv/bin/python -m pytest -q test_api.py` runs fast contract tests with no API calls.
-- `npx playwright test` runs the browser tests, with the frontend already running on port 3000.
+## Four animals. A shared casebook.
 
-## Evaluation results
+<table>
+<tr>
+<td align="center"><img src="public/dogs/tofu.webp" width="180" alt="Illustration of Tofu"><br><strong>Tofu</strong></td>
+<td align="center"><img src="public/dogs/dunkin.webp" width="180" alt="Illustration of Dunkin"><br><strong>Dunkin</strong></td>
+<td align="center"><img src="public/dogs/leo.webp" width="180" alt="Illustration of Leo"><br><strong>Leo</strong></td>
+<td align="center"><img src="public/dogs/sophie.webp" width="180" alt="Illustration of Sophie"><br><strong>Sophie</strong></td>
+</tr>
+</table>
 
-Live runs against OpenAI and Cognee on December 15, 2026, including the failures. The dogs
-are fictional. Each run uses fresh storage and restarts the API between saving and recalling.
-These are small samples with keyword checks, so they show the behaviour works in the demo
-scenarios, not how often it would be right in a real shelter.
+Select an animal to read its actual case observations and placement context. **Assess animal** returns one full-width, memory-enabled recommendation. **Compare with and without memory** runs the same animal twice, sequentially, with the same location. **Practice demo** is explicitly labeled and never substituted for a failed **Live assessment** request.
 
-### Leo's correction reaches Sora without misleading Dunkin (`hard_test.sh`)
+### The signature experiment: Leo → Sophie
 
-| Version | Runs | Result |
-|---|---|---|
-| Team's records, first version | 1 | Both checks passed, but reading the output showed an **error**: the cracked tooth was credited to `FN-002`, which never mentions it |
-| After limiting each lesson to its own source, with a check for it | 3 | 3 of 3 passed all 3 checks |
-| After the hazard rule below | 1 | Passed all 3 checks |
-| After the location safeguard below | 2 | 2 of 2 passed all 3 checks |
-| Merged submission branch | 1 | Passed all 3 checks |
+**One animal. Two possible futures.** Leo's fictional meal-related observations provide a previous case. In the evaluated correction scenario, a human records a veterinary finding for Leo; Cognee stores the reviewed lesson as a distinct source. After a process restart, Sophie's assessment can retrieve that experience through shared signals, with the actual source ID and relevance shown in the casebook.
 
-In every run `COR-001` ranked 4th of 8 sources for Sora. An ordinary model also suggests a
-dental check for Sora without memory, because her note says no dental exam is on file. Memory
-adds the confirmed case, its source and its limits.
+The distinction matters: `FN-002` contains Leo's original observation; the dental correction belongs to `COR-001` in the evaluated scenario. The frontend never adds the correction to Sophie's initial record or relabels an observation as a confirmed medical finding. Sophie remains internal dog ID `sora`; historical evidence and source identifiers remain verbatim.
 
-### Shelter-specific memory: the damaged bar in Kennel 4 (`kennel_test.sh`)
+The final preflight snapshot contained **seven shelter sources**, with no reset or test correction submitted by the verification pass. A later read-only check during submission reported **nine sources**; current state may change as staff record approved findings, so use the live count rather than assuming a fixed dataset. **Do not assume Leo's later correction or a kennel incident is already stored.** The live preflight retrieved Leo's original `FN-002`, alongside other genuine sources. The eight-source correction/restart result below comes from the separate evaluated scenario. A source connection appears only when the API actually returns that source.
 
-| Version | Runs | Result |
-|---|---|---|
-| First version | 1 | **Failed** 1 of 4 checks: it said to inspect Kennel 4 but not to ask about the repair |
-| After a general rule to ask whether a known hazard was fixed | 3 | 3 of 3 passed all 4 checks |
-| Same two versions, Sora in Kennel 2 (not scored then) | 4 | **Wrong in 2 of 4**: it also suggested checking Kennel 2 for damaged bars |
-| After the location safeguard, with 4 more checks | 3 | 3 of 3 passed all 8 checks |
-| Merged submission branch | 3 | **1 of 3 stopped early**: `POST /corrections` returned a server error before any check ran. Cause not found. The other 2 passed all 8 checks |
+<details>
+<summary>See a real live assessment and its source-linked evidence</summary>
 
-Next steps about the kennel, from the first run of the final version:
+![Live assessment showing actual returned recommendations, recalled cases and source evidence](artifacts/presentation-live-assessed.png)
 
-| Sora's location | Memory | Advice about the kennel |
-|---|---|---|
-| Kennel 4 | Off | None |
-| Kennel 4 | On | "Inspect the damaged bar in Kennel 4 and find out whether it has been repaired; do not assume it affected Sora." |
-| Kennel 2 | On | None |
-| Not given | On | None |
+This capture uses real backend responses, not fixture results. Model wording and retrieved sources can vary between requests.
 
-All four conditions kept the advice to keep the visiting child away during meals.
+</details>
 
-### Known limits
+## How it works
 
-- The model decides, when a correction is saved, whether it is tied to a place. If it misses
-  that, the safeguard cannot apply.
-- A correction can fail with a server error, as above. The form keeps the text so it can be
-  submitted again.
-- Recall has only been tested with up to 9 sources.
-- Saving a correction took 11 to 34 seconds in full demo runs. The first recall after a start
-  took about 15 to 22 seconds.
-
-## Frontend
-
-A React/Vite casebook for comparing shelter animal assessments with and without persistent memory. The four cases are fictional; portraits are locally served illustrations cropped from the supplied `second-chance-dogs.png` artwork. All case histories and illustrations are fictional and do not describe the actual pets.
-
-`npm run dev` serves strict port 3000. `npm run build` creates the production bundle.
-
-### Backend integration
-
-Default API origin: `http://127.0.0.1:8000`. Set `VITE_API_URL` to override. Frontend code lives exclusively in `src/`.
-
-The interface starts in **Preview fixtures** mode. These are static, explicitly labeled demonstrations, not model output or actual persistent-memory retrieval. Preview corrections are not persisted and do not alter fixture evidence. Switching to **Live API** never silently substitutes fixtures on request failure.
-
-- `GET /health`: reads `status` and the actual `memory_count`; probes on load, every 30 seconds, and on status click. Unavailable counts are not fabricated.
-- `GET /dogs`: array of `{ id, name, story, observations }`. Live mode displays backend stories and observations, with illustrative local portraits. Failed loading disables live assessments.
-- `POST /assess`: `{ dog_id, use_memory, location }`. Comparison calls this sequentially, first `false`, then `true`, for compatibility with the local graph database. There is no `/compare` request. A completed baseline remains visible if the memory-enabled call fails.
-- Assessments display the returned `summary`, `risks`, `possible_causes`, `next_steps`, and `recalled_cases`. Recalled cases display `dog`, `lesson`, `why_relevant`, and `source_id` verbatim. Multiple sources from one dog remain separate entries and inspect actions; one geometric animal connection is labeled with all its returned source IDs. The API supplies no recall status, duration, or human-review status; these are not invented. Human judgment remains an interface policy.
-- `POST /corrections`: `{ dog_id, correction }`. The form collects a human correction, uses a 120-second timeout, and displays actual elapsed seconds. Saved confirmation requires `saved: true`; the returned `lesson` and `source_id` are shown in the correction receipt. Unconfirmed saves preserve the form. Assessment requests also allow 120 seconds because recall and model generation can be slow.
-- `GET /why`: in live mode the design-record button requests the backend's default question and displays the returned `question`, `answer`, `source_id`, `checkpoint_id`, `commit`, and expandable `evidence` text. It allows 120 seconds for recall and model generation. Loading, malformed-response and server-error states never substitute checkpoint data. A 503 explains that the checkpoint must be loaded into backend memory; retry repeats the real request. Preview mode makes no `/why` request and prompts switching to live mode.
-- Backend CORS permits only `http://localhost:3000` and `http://127.0.0.1:3000`. Start the backend and load its data as described above. Backend resets and source loading are not run by this frontend.
-
-The primary **Run assessment** action compares both memory conditions. The toggle controls the additional single-condition action. All placement decisions remain with humans. The frontend does not claim to restart or persist an agent; the restart demonstration requires the backend to be restarted independently.
-
-Portrait assets: optimized WebP quadrants from the supplied artwork: top left → `leo.webp`, top right → `dunkin.webp`, bottom left → `tofu.webp`, bottom right → `sophie.webp`. The internal `sora` ID resolves to `sophie.webp`. Each crop excludes the thin central separator and preserves the supplied illustration. The casebook, memory trail and presentation mode share the local asset lookup; identity labels show names only. Hover scaling respects reduced motion. Typography: locally served Instrument Sans and IBM Plex Mono, with system fallbacks. Their SIL Open Font License files are included in `public/fonts/`.
-
-### Validation
-
-```sh
-npm run build
-npx playwright test
+```mermaid
+flowchart LR
+  Staff["Shelter professional"] --> UI["React / Vite casebook"]
+  UI --> API["FastAPI :8000"]
+  API <--> Cognee["Cognee persistent graph + source documents"]
+  API <--> OpenAI["OpenAI structured assessments and lessons"]
+  UI -->|recording after Stop| API
+  API <--> Deepgram["Deepgram Nova-3 transcription"]
+  API <--> ElevenLabs["ElevenLabs story and recommendation audio"]
+  Entire["Entire checkpoint + commit evidence"] -->|build decisions dataset| Cognee
+  Snyk["Snyk security review: report pending"] -.-> Code["Source and dependencies"]
 ```
 
-Browser tests use the existing frontend server on port 3000. Screenshots include `artifacts/desktop-1440.png` (1440×900), `artifacts/desktop-1920.png` (1920×1080), `artifacts/mobile.png` (390×844 full page), the preview comparison and correction form. `recall-contract-test.png` and `presentation-contract-test.png` are visibly labeled simulations using intercepted API responses, not actual Cognee retrieval.
+| Technology | Role | Verified status |
+|---|---|---|
+| **Cognee** | Persistent source documents and typed knowledge graph; related cases share observable signals. Location safeguards separate local hazards from general lessons. | Real recall and separate restart evaluations exercised. |
+| **Entire** | Tracks development decisions and checkpoints. `/why` retrieves stored checkpoint evidence, with checkpoint ID, source ID and commit. | Real retrieval and remote checkpoint publication verified. |
+| **Snyk** | Security review of source and dependencies; separate from runtime assessment. | **Unverified:** no Snyk scan artifact, finding IDs or authenticated scanner were available. Do not interpret this row as a completed integration or clean scan. |
+| **Deepgram** | Nova-3 transcribes browser-recorded audio through a backend-only endpoint. | Real transcription API verified; physical microphone check remains incomplete. |
+| **ElevenLabs** | Narrates complete case facts and actual returned recommendations with the configured voice and model. | Real audio generation and browser playback/pause/resume/stop verified. |
+| **OpenAI** | Produces structured assessments, bounded lessons from approved corrections, and answers grounded in build evidence. | Real backend assessments and Cognee evaluations exercised. |
 
-Entire configurations and Git hooks are preserved. Commits create checkpoints via the existing Entire integration.
+The [technical guide](docs/TECHNICAL.md) preserves the API contract, graph design, interaction decisions, location rules, test details and full evaluation history. Frontend code stays in `src/`; backend code uses the repository's Python modules. No provider credentials are sent to the browser.
 
-### Design and interaction decisions
+## Voice to Memory, with a human in control
 
-The casebook uses paper white (`#F4F1E9`), ink (`#202020`), cobalt (`#203DB5`) and vermilion (`#E64A35`). Cobalt identifies the active case and requested memory condition; vermilion marks preview context. A typographic wordmark, local sans-serif type, sharp rules and a contact-sheet animal index replace the marketing hero and repeating cards. Portraits are illustrative, never evidence. Ages, breeds and invented histories have been removed. Preview case facts mirror `dogs.py` at `ff6a8fa`; Sora's initial record contains no Leo correction.
+1. Open **Record a new finding** and choose **Record correction**, or type manually.
+2. Browser `MediaRecorder` captures up to 60 seconds. **Stop recording** releases microphone tracks and sends audio to the local `/transcribe` endpoint, then Deepgram Nova-3.
+3. The transcription enters the existing editable field. Staff review the wording, context and limits. **Transcription never saves automatically.**
+4. Only **Submit human correction** calls `/corrections`. The form shows genuine elapsed seconds and waits up to 120 seconds. A receipt appears only after `saved: true`, displaying the backend's lesson and source ID.
+5. A future assessment must actually retrieve the new source before the UI presents it as recalled memory. Confirmed storage alone is not proof of future recall.
 
-- **Memory in motion:** only live `recalled_cases` can highlight source animals and draw SVG connections to the selected case. Endpoints are measured from rendered case files. Each returned lesson is shown in condition B; its relevance and provenance can be inspected below. Preview fixtures never trigger a live recall connection. On narrow screens the source-to-animal link remains inside each evidence entry. Reduced motion disables the drawing and reveal animations.
-- **Comparison:** the two `/assess` requests remain sequential. Exact string matches within the same response field receive an “In both” annotation; the different-wording filter hides only those exact matches. No semantic similarity, better outcome, diagnosis or causal influence is inferred. A failed second request retains the completed baseline.
-- **Corrections:** the form shows the selected animal's current observation and the entered human correction. Only `saved: true` produces the saved trail entry containing the submitted correction and returned lesson. This entry explicitly separates confirmed storage from unverified future recall. The 120-second timeout, genuine elapsed timer, disabled controls and preserved unsuccessful submissions remain intact.
-- **Provenance:** absent original memory observations and source IDs are explicitly labeled. A current `/dogs` observation is identified as a current case record, not a timestamped source. The `/why` dialog displays only actual backend-returned checkpoint data in live mode; preview mode has no fabricated checkpoint. Missing source identifiers from older responses remain explicitly labeled.
-- **Presentation:** the Present control (or `P`) enlarges case details, assessments and evidence while hiding secondary controls. Use `1`–`4` to select animals; arrow keys navigate in presentation mode; `Escape` exits. Shortcuts do not intercept form entry. Dialogs trap focus, restore the triggering control, and remain open during an in-flight save.
+**Listen to my story** narrates the animal's name, observations and placement history together. **Listen to recommendations** reads actual returned `next_steps`, not invented advice. Playback supports pause, resume and stop. Voice failure leaves manual input and visible text available. The animated waveform indicates activity; it is not an audio-level measurement.
 
-Browser coverage includes preview and live-contract flows, sequential requests, text comparison filters, source highlighting, evidence expansion, correction confirmation after simulated 61- and 119-second waits, presentation shortcuts, reduced motion, and all three target viewport sizes. API contract tests simulate responses and do not establish that a local persistent-memory engine is running.
+## Run locally
 
-The source-provenance integration is validated against `987321d`: tests cover two distinct sources recalled from Leo without collapsing their lessons, source IDs in connections and correction receipts, and `/why` loading, success, 503, retry, malformed data, verbatim multiline evidence, and mobile overflow. These are controlled API contract tests; they do not establish that the backend or its Entire checkpoint dataset is running locally.
+Requirements: Git, Node.js/npm, Python 3.12, `uv`, provider accounts, and the [Entire CLI](https://entire.io) for checkpoint evidence. Use the configured OpenAI model and an ElevenLabs voice/model available to your account.
 
-### Location-aware assessment
-
-The selected animal's **Current Location** field accepts free text (up to the backend's 100-character limit), with `Kennel 4` as a placeholder rather than a prefilled fact. Each animal keeps its own location draft for this page session. Presentation mode retains the editable field. Leading/trailing whitespace is trimmed when sending; a blank location is sent as `null`.
-
-Both sequential comparison requests share the same snapshotted location, and single assessments include it too. Editing location clears the previous results and evidence; editing is disabled while requests are running. Preview fixtures remain static and do not perform location-aware retrieval.
-
-The backend has no typed environmental-hazard flag. Live recalled sources that explicitly mention the entered location in their lesson or relevance receive a prominent location-context treatment, showing the exact returned lesson, relevance and source ID. This is a case-insensitive, whitespace-normalized text match with letter/number boundaries, not a hazard classifier or a claim about current conditions. No environmental incident, repair status or memory response is supplied by the frontend. Other returned sources remain available without being labeled location-specific.
-
-Tests verify identical locations in both comparison bodies, arbitrary free-text locations, single memory-on/off requests, blank values, presentation visibility, per-animal drafts, result invalidation, and source-linked location emphasis only after matching API evidence is returned. Existing correction, provenance and `/why` coverage remains in place.
-
-### Display name
-
-Sophie is the frontend display name for backend dog ID `sora`. Presentation labels and assessment prose apply that alias without mutating API data or request identifiers. Source identifiers, quoted historical lessons and relevance, correction evidence and raw checkpoint evidence remain verbatim, including any historical use of Sora. The interface labels histories as fictional and portraits as illustrative; name-use permission is marked unconfirmed until permission is actually obtained.
-
-## Voice to Memory and narration
-
-Voice work is isolated on `feature/voice-ai`, based on integrated `main` commit `cc41216`. The verified submission branch and `main` are not merged or changed.
-
-In the human correction modal, switch to Live API and choose **Record correction**. Browser MediaRecorder captures up to 60 seconds. Stop sends the recording to the local backend, which uses Deepgram **Nova-3**. Microphone tracks are stopped before transcription processing. Closing or canceling the modal also stops recording and aborts pending client requests. Late permission grants are released. Transcriptions append to existing manual text, remain editable, and are **never saved automatically**. Only the existing explicitly submitted `/corrections` request can save approved text to Cognee. Manual typing remains available when permissions, browser support, or a voice service fails.
-
-The speaker controls narrate the visible case story (preview stories are labeled preview) and, in live mode, the actual `next_steps` returned by an assessment. They do not invent or rewrite recommendations. Playback supports pause, resume, stop, and replay. Only one narration plays at once. Switching cases or changing assessment text stops and releases old audio. The waveform is an animated activity indicator, not a measured sound-level display; reduced-motion preferences disable animation.
-
-### Backend-only configuration
-
-Configure these only in `~/Workspace/second-chance-backend/.env`, which is ignored by Git. Never use `VITE_` prefixes, paste credentials into chat, or place them in frontend files:
-
-- `DEEPGRAM_API_KEY`
-- `ELEVENLABS_API_KEY`
-- `ELEVENLABS_VOICE_ID`
-- `ELEVENLABS_MODEL_ID`
-
-The backend uses the configured ElevenLabs voice and model without substituting defaults. `voice.py` has no dependency on Cognee or the memory writer. No SDK dependencies were added; the backend uses existing `httpx`, FastAPI and python-dotenv.
-
-- `POST /transcribe`: raw browser audio with its real MIME type; returns `{ "transcript": "..." }`. Maximum 10 MiB. Empty audio, unsupported MIME types and unrecognized speech have explicit errors.
-- `POST /narrate`: `{ "text": "the visible story or returned recommendations" }`; returns MP3 audio. Text is limited to 5,000 characters. Audio URLs exist only in browser memory and are revoked on cleanup.
-- Both provider calls and browser requests allow 120 seconds. Provider auth headers and raw error bodies are never returned to the browser.
-
-### Run or restart the actual application
-
-Use separate terminals. These commands stop only listeners on the application's ports before restarting:
+For a fresh checkout:
 
 ```sh
-cd ~/Workspace/second-chance-backend
-for voice_pid in $(lsof -tiTCP:8000 -sTCP:LISTEN); do kill -TERM "$voice_pid"; done
-sleep 1
+git clone https://github.com/surbhit20/second-chance.git
+cd second-chance
+npm ci
+uv venv --python 3.12
+uv pip install -r requirements.txt
+# Entire checkpoint refs are separate from ordinary branch refs.
+git fetch origin 'refs/entire/checkpoints/*:refs/entire/checkpoints/*'
+```
+
+Create an ignored `.env` beside `main.py`; replace placeholders locally, never in Git:
+
+```dotenv
+LLM_PROVIDER=openai
+LLM_API_KEY=replace-with-your-openai-key
+LLM_MODEL=replace-with-an-account-supported-openai-model
+DATA_ROOT_DIRECTORY=/absolute/path/to/second-chance/.cognee/data
+SYSTEM_ROOT_DIRECTORY=/absolute/path/to/second-chance/.cognee/system
+DEEPGRAM_API_KEY=replace-with-your-deepgram-key
+ELEVENLABS_API_KEY=replace-with-your-elevenlabs-key
+ELEVENLABS_VOICE_ID=replace-with-your-accessible-voice-id
+ELEVENLABS_MODEL_ID=replace-with-your-supported-model-id
+```
+
+`VITE_API_URL` optionally overrides the frontend API origin; its default is `http://127.0.0.1:8000`. It is a public URL, never a place for a secret. Never prefix provider keys with `VITE_`.
+
+**Fresh, empty storage only:** before starting the API, `.venv/bin/python memory.py load` loads the fictional records and the historical Entire build checkpoint. This performs paid model operations and requires checkpoint access. It does not seed Leo's correction. **Skip initialization for an existing environment. Never run `reset.sh`, `demo.sh` or a second graph process against the recording database.**
+
+Start only servers that are not already running, in separate terminals:
+
+```sh
+# Backend, from the folder containing main.py and the backend .env
 .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 ```sh
-cd ~/Workspace/second-chance
-for voice_pid in $(lsof -tiTCP:3000 -sTCP:LISTEN); do kill -TERM "$voice_pid"; done
-sleep 1
+# Frontend, from the folder containing package.json
 npm run dev
 ```
 
-Use `http://localhost:3000` so the browser has a secure localhost context for microphone access. The API remains `http://127.0.0.1:8000`. Do not run `reset.sh` or reload shelter memory to start voice services.
+Open **http://localhost:3000**. **Live assessment** is the default; verify the real backend status. Microphone access requires browser permission and a secure context such as localhost. CORS permits `localhost:3000` and `127.0.0.1:3000` only.
 
-### Verification
+For the team's existing two-folder workspace, run the backend from `~/Workspace/second-chance-backend` and frontend from `~/Workspace/second-chance`. Keep the backend `.env` and its existing absolute storage paths intact. Starting voice services does not require resetting or reseeding Cognee.
+
+## What we verified
+
+Application code: **`d76d50e`**. Verification was performed December 15–16, 2026; this README does not claim new live evaluation runs.
+
+| Check | Result and limits |
+|---|---|
+| Frontend regression suite | **23 passed**; includes assessment sequencing/location equality, source IDs, multiple sources per animal, `/why`, correction confirmation, voice lifecycle, cancellation, manual fallback and responsive geometry. Provider/recording contract tests use explicit doubles. |
+| Production bundle | **`npm run build` passed** at the final application commit. |
+| Backend contracts | **31 passed, 12 dependency deprecation warnings** in a fresh documentation-time run with separate test storage; providers and memory are controlled doubles, not a live persistence benchmark. |
+| Real running app | Animal selection, full-width assessment, sequential comparison, returned evidence, `/why`, and narration controls exercised against the live services. No correction write was made. |
+| Voice providers | ElevenLabs returned MP3 (HTTP 200); real Deepgram Nova-3 transcribed that generated audio (HTTP 200). This provider round-trip is **not** a physical-microphone test. |
+| Layout | Screenshots inspected at 1440×900, 1920×1080 and 390×844; final presentation preflight also checked 1280×800 and 2560×1600. No horizontal overflow; a narrow-desktop heading overlap was fixed. Exact access to the presenter's Chrome window was unavailable. |
+| Memory preservation | The preflight began and ended with **seven** shelter sources; no reset, test correction or server restart. |
+
+### Persistent-memory evaluation — including failures
+
+These small, fictional scenarios use separate storage and process restarts. They demonstrate prototype behavior, not clinical accuracy or improved adoption outcomes. Full version-by-version results are retained in [Evaluation results](docs/TECHNICAL.md#evaluation-results).
+
+| Scenario | Latest recorded outcome | Important failure history |
+|---|---|---|
+| Leo correction → Sophie; Dunkin as a negative control | Merged submission evaluation: **1 run passed all 3 checks**. `COR-001` ranked fourth of eight sources. | An early output wrongly attributed the cracked tooth to `FN-002`; source-specific lesson constraints and attribution checks were added. |
+| Location-specific kennel memory | Merged submission evaluation: **2 of 3 runs passed all 8 checks**. | The third stopped on a `/corrections` server error; cause unresolved. Earlier versions omitted the repair-status question and incorrectly transferred a Kennel 4 hazard to Kennel 2 in 2 of 4 unscored runs. |
+
+A baseline model also recommended a dental check from Sophie's current observations. Memory's demonstrated contribution is the retrieved prior case and its source/limits—not an exclusive ability to suggest that check. The seven-source recording state does not reproduce an eight-source correction evaluation unless an approved correction is intentionally added.
+
+Reproduce controlled tests without running destructive demo scripts:
 
 ```sh
-cd ~/Workspace/second-chance
-npx playwright test
+npx playwright test       # existing frontend on port 3000
 npm run build
-```
-
-```sh
-cd ~/Workspace/second-chance-backend
 .venv/bin/python -m pytest -q test_api.py test_voice.py
 ```
 
-Automated recording tests use explicitly controlled browser/provider doubles to verify resource cleanup, permission errors, editing, no auto-save, cancellation and playback controls. Real provider verification separately returned ElevenLabs MP3 audio using the configured voice/model, then transcribed that audio through real Deepgram Nova-3. The shelter memory count stayed at seven before and after. Real browser MP3 decoding, pause, resume and stop were verified for stories and fresh backend-returned assessment recommendations. Narration matches the returned recommendation text with only the existing Sora-to-Sophie display alias applied. This provider round-trip is not a physical-microphone speech test; that check requires the user to speak into the microphone and confirm the editable transcription. No verification recording was submitted as a correction.
+Known limitations include slow saves (11–34 seconds in historical full demo runs; up to 60 seconds anticipated by the UI), 15–22-second first recalls, untested scale beyond nine sources, model-dependent location extraction, and occasional unresolved correction failures. A source ID is attribution, not independent verification of its truth. Physical microphone recording on the presenter's hardware remains unverified; live correction persistence was intentionally not retested during preflight. No fabricated progress, diagnosis, outcome improvement or successful save is shown.
 
-Official provider references: [Deepgram prerecorded audio](https://developers.deepgram.com/docs/pre-recorded-audio), [ElevenLabs create speech](https://elevenlabs.io/docs/api-reference/text-to-speech/convert).
+## Security status and Snyk
+
+**No verified Snyk findings report is available in this submission at documentation time.** The report and original team bibliography were requested from Surbhith in the submission PR; no response had arrived at publication. No Snyk CLI/report was found in either checkout; GitHub's code-scanning query did not return an accessible analysis. This is not evidence of zero vulnerabilities. No vulnerability counts, severity ratings or remediation claims are invented.
+
+Outstanding security work:
+
+- Run authenticated **Snyk Code** and dependency scans, attach dated reports with finding IDs, triage results, and fix/retest affected dependencies. Example commands after installing and authenticating Snyk: `snyk code test` and `snyk test --all-projects`. These are proposed checks, not completed results.
+- Add authentication/authorization, abuse controls and rate limiting before exposing this local prototype publicly. Localhost CORS is not authentication; provider-backed endpoints can incur costs.
+- Define shelter-data access, retention, consent and provider-processing policies before using real case records or recordings. Current demos are fictional.
+- Review model/prompt-injection resistance, privacy and source integrity. These are manual risk observations and remaining work, **not Snyk-reported findings**.
+
+Implemented protections: backend-only provider keys in ignored `.env`, restricted local CORS, audio size/type validation, 120-second provider timeouts, sanitized provider errors, no automatic transcription saves, source-linked evidence, and location filtering. Outgoing application commits and Entire transcript history were scanned for configured secrets and common credential/private-key patterns before publication; documentation checkpoints receive the same review. This is a scoped credential check, not a security certification.
+
+## Entire checkpoint evidence
+
+The **Why were you built this way?** button calls `/why` and displays genuine build evidence stored in Cognee's separate `build_decisions` dataset:
+
+- Historical graph design: checkpoint **`01M9XMT9VPAEEE47G76MYQ89MD`**, commit [`ff6a8fa`](https://github.com/surbhit20/second-chance/commit/ff6a8fa), source **`entire:01M9XMT9VPAEEE47G76MYQ89MD`**.
+- Voice integrations: checkpoint **`01M9Y0Y40PWRKEVXYBMW6MMJ0R`**, commit [`6e82dff`](https://github.com/surbhit20/second-chance/commit/6e82dff).
+- Presentation UX: checkpoint **`01M9Y2D5Y7424EWJT1E7GYH5VA`**, commit [`2426360`](https://github.com/surbhit20/second-chance/commit/2426360).
+- Final tested fixes: checkpoint **`01M9Y2PGFX4HNXKN2XYPGQWMED`**, commit [`d76d50e`](https://github.com/surbhit20/second-chance/commit/d76d50e).
+
+These four checkpoints are published in the repository's `refs/entire/checkpoints/…` refs. A documentation checkpoint is recorded separately on the submission commit. `/why` is evidence of an actual development decision; it does not claim to recall every new frontend checkpoint.
+
+```sh
+entire checkpoint explain 01M9XMT9VPAEEE47G76MYQ89MD
+entire checkpoint explain 01M9Y2PGFX4HNXKN2XYPGQWMED
+```
+
+## Three-minute demonstration
+
+Keep the existing servers and memory running. The timings below are a suggested recording plan, not measured latency guarantees. Select **Live assessment** and **Sophie**. Do not add a correction merely to prepare a recording. Allow actual requests to finish; timings vary.
+
+| Time | Click and explain |
+|---|---|
+| 0:00–0:20 | Introduce “Remember the past. Protect the next.” Click **Listen to my story**; show that narration includes observations and placement context, then stop playback. |
+| 0:20–0:55 | Click **Assess animal**. One memory-enabled recommendation fills the workspace. People still make the decision. |
+| 0:55–1:35 | Click **Compare with and without memory**. Show genuine results for the same animal and location, rather than claiming a guaranteed improvement. |
+| 1:35–2:05 | Click **Inspect recalled cases** or **Why this case?**. Show Leo → Sophie, the actual lesson, relevance and source ID. If `COR-001` is absent, do not call `FN-002` a veterinary correction. |
+| 2:05–2:20 | Click **Listen to recommendations**, then stop. Narration uses returned next steps. |
+| 2:20–2:40 | Open **Record a new finding**. Show speak/type options and required review. Use recording only after checking local microphone permission; close without submitting to preserve the existing sources. Explain that a reviewed save creates a source receipt. |
+| 2:40–3:00 | Click **Why were you built this way?**, then **Inspect checkpoint evidence**. Show the real Entire checkpoint and commit. |
+
+**Present** or `P` enlarges the active case and results while retaining assessment, location, voice, evidence and checkpoint controls. `1`–`4` selects animals; arrow keys navigate in presentation mode; `Esc` exits. If provider latency exceeds the recording budget, wait or edit the recording—never replace live failures with unlabelled fixtures.
+
+## Team and responsible use
+
+**Sunny Rodrigues** — frontend casebook, visual design, interaction and voice UX.
+
+**Surbhith Prathik** — backend, persistent memory, assessment and graph retrieval.
+
+All case histories and illustrations are **fictional or illustrative** and do not describe the actual pets. Animal-name permission has not been confirmed; no permission claim is made. Local illustration and font assets are retained; font licenses are included under `public/fonts/`.
+
+Second Chance is a hackathon prototype supporting professional review. It does not diagnose animals, approve/reject adoption, or replace veterinary care or shelter judgment. A confirmed finding for Leo remains a possibility to investigate for Sophie, never a transferred diagnosis. **Humans make every final placement and care decision.**
